@@ -45,6 +45,11 @@ export const serveRoomUI = (req, res) => {
     sendPage(res, "room.html");
 };
 
+// Global ranked leaderboard; the page fetches /api/leaderboard itself
+export const serveLeaderboardUI = (req, res) => {
+    sendPage(res, "leaderboard.html");
+};
+
 // "Play with friends" on the home page: make an empty room and hand back its code.
 // The first person to open /room/:code (the creator) becomes the host.
 export const createPartyRoom = (req, res) => {

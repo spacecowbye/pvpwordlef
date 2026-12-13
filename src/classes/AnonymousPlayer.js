@@ -17,6 +17,9 @@ export class AnonymousPlayer {
         this.abandonTimer = null;
         this.user_id = user_id // generate via crypto random uuid
         this.username = username;
+        // ranked only (ranked/ratingService.createRankedPlayer): the account and its rating at queue time
+        this.account_id = null;
+        this.rating = null;
         this.attemptCount = 0;
         this.attempts = [];
     }

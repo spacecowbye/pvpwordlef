@@ -1,5 +1,10 @@
 import { Logger } from "../utils/logger.js"
-import { addToAnonMatchmakingQueue, removeFromAnonMatchmakingQueue } from "../services/matchmakingService.js";
+import { addToAnonMatchmakingQueue, removeFromAnonMatchmakingQueue, addToRankedMatchmakingQueue, removeFromRankedMatchmakingQueue } from "../services/matchmakingService.js";
+import { getSessionToken } from "../auth/cookies.js";
+import { getSessionUser } from "../auth/sessions.js";
+import { dbEnabled } from "../db/pool.js";
+import { getUserById } from "../db/userRepository.js";
+import { isAccountBusy, createRankedPlayer } from "../ranked/ratingService.js";
 import  userService  from "../services/userService.js";
 import { matchmakingEvents } from "../services/matchmakingService.js";
 import roomManager from "../game/roomManager.js";
@@ -17,6 +22,23 @@ const logger = new Logger(filepath);
 
 export const registerSocketHandlers = (io) => {
     //socket middleware handling
+
+    // Who is this? The session cookie comes with the handshake. Signed in:
+    // socket.data.account = { id, username }. Guests (or a database hiccup) get null
+    // and still connect. A page that signs in later reconnects its socket to pick it up.
+    io.use(async (socket, next) => {
+        socket.data.account = null;
+        const token = dbEnabled ? getSessionToken(socket.handshake.headers.cookie) : null;
+        if(token){
+            try{
+                const user = await getSessionUser(token);
+                if(user) socket.data.account = { id : user.id, username : user.username };
+            }catch(err){
+                logger.error(`Could not read the session for socket ${socket.id}: ${err.message}`);
+            }
+        }
+        next();
+    });
 
     // multiplayer rooms (/room/:code) live in partySockets.js
     registerPartyBroadcasts(io);
@@ -81,7 +103,9 @@ export const registerSocketHandlers = (io) => {
             if(!socketPlayer) continue;
             const outcome = winner_user_id === null ? "draw" : (winner_user_id === user_id ? "win" : "lose");
             const opponent_name = roomManager.getPlayerNames(payload.room_id, user_id)?.opponent ?? "Opponent";
-            socketPlayer.emit(`duel:anon:game_over`, { outcome, reason, answer, opponent_name });
+            // ranked: the rating change follows as duel:ranked:rating once it's saved
+            const ranked = roomManager.roomIdToRoomMapping.get(payload.room_id)?.mode === "ranked";
+            socketPlayer.emit(`duel:anon:game_over`, { outcome, reason, answer, opponent_name, ranked });
         }
     });
 
@@ -123,6 +147,15 @@ export const registerSocketHandlers = (io) => {
             if(!isRightUserInRightRoom){
                 socket.emit(`duel:anon:INVALID_ARGUEMENTS`);
                 return ;
+            }
+            // a ranked seat belongs to an account: only that account, signed in, can take it
+            if(roomManager.roomIdToRoomMapping.get(verified_room_id)?.mode === "ranked"){
+                const seatAccount = userService.verifyUser(verified_user_id)?.account_id;
+                if(!socket.data.account || socket.data.account.id !== seatAccount){
+                    logger.warn(`Ranked seat ${verified_user_id} refused: socket is not signed in as account ${seatAccount}`);
+                    socket.emit(`duel:anon:SIGNED_OUT`);
+                    return;
+                }
             }
 
             //todo verify room and user before passing them on.
@@ -250,8 +283,54 @@ export const registerSocketHandlers = (io) => {
             const anonymousPlayer = userService.createAnonymousPlayer(socket);
             // remembered so a disconnect before a match can take them back out of the queue
             socket.data.queued_user_id = anonymousPlayer.user_id;
+            socket.data.queue = "anon";
             await addToAnonMatchmakingQueue(anonymousPlayer);
             logger.info(`Successfully joined the anonymous matchmaking queue with user_id : ${anonymousPlayer.user_id}`);
+        })
+
+        // Signed-in players only. Answers through the ack: { ok } or { ok: false, reason }
+        // with reason "signed_out" | "already_playing" | "server_error".
+        socket.on("matchmaking:ranked:join",async(ack) => {
+            const reply = typeof ack === "function" ? ack : () => {};
+            const account = socket.data.account;
+            if(!account){
+                reply({ ok : false, reason : "signed_out" });
+                return;
+            }
+            if(socket.data.queued_user_id || isAccountBusy(account.id)){
+                reply({ ok : false, reason : "already_playing" });
+                return;
+            }
+            // fresh row: the rating may have changed since this socket connected
+            let user;
+            try{
+                user = await getUserById(account.id);
+            }catch(err){
+                logger.error(`Could not load account ${account.id} for ranked: ${err.message}`);
+                reply({ ok : false, reason : "server_error" });
+                return;
+            }
+            if(!user){
+                reply({ ok : false, reason : "signed_out" });
+                return;
+            }
+            // checked again after the await: a double tap must not queue twice
+            if(socket.data.queued_user_id || isAccountBusy(account.id)){
+                reply({ ok : false, reason : "already_playing" });
+                return;
+            }
+            const rankedPlayer = createRankedPlayer(socket, user);
+            socket.data.queued_user_id = rankedPlayer.user_id;
+            socket.data.queue = "ranked";
+            reply({ ok : true });
+            try{
+                await addToRankedMatchmakingQueue(rankedPlayer);
+            }catch(err){
+                logger.error(`Could not add account ${user.id} to the ranked queue: ${err.message}`);
+                userService.removeAnonymousPlayer(rankedPlayer.user_id);
+                delete socket.data.queued_user_id;
+                socket.emit(`matchmaking:anon:expired`);
+            }
         })
 
         socket.on("disconnect",async(reason) => {
@@ -263,7 +342,8 @@ export const registerSocketHandlers = (io) => {
             const queued_user_id = socket.data.queued_user_id;
             if(queued_user_id && !roomManager.userIdToRoomMapping.has(queued_user_id)){
                 try{
-                    if(await removeFromAnonMatchmakingQueue(queued_user_id)){
+                    const removeFromQueue = socket.data.queue === "ranked" ? removeFromRankedMatchmakingQueue : removeFromAnonMatchmakingQueue;
+                    if(await removeFromQueue(queued_user_id)){
                         userService.removeAnonymousPlayer(queued_user_id);
                     }
                 }catch(err){

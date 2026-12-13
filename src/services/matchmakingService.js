@@ -1,15 +1,16 @@
 import { Logger } from "../utils/logger.js";
-import { Redis } from "ioredis";
-import { config } from "../config/config.js";
+import redis from "../utils/redisClient.js";
 import { EventEmitter } from "node:events";
 import { getStringForRedis,getObjectFromRedisString } from "../utils/redisUtils.js";
 import userService from "./userService.js";
 import roomManager from "../game/roomManager.js";
+import { pairByRating } from "../ranked/pairing.js";
 
 const filename = import.meta.url;
 const logger = new Logger(filename);
-const redis = config.REDIS_URL ? new Redis(config.REDIS_URL) : new Redis();
 const ANONYMOUS_MATCHMAKING_QUEUE_KEY = "fANONYMOUS_MATCHMAKING_QUEUE";
+// Signed-in players only, paired by rating (see ranked/pairing.js). Guests never get in here.
+const RANKED_MATCHMAKING_QUEUE_KEY = "fRANKED_MATCHMAKING_QUEUE";
 const MATCHMAKING_WINDOW_SIZE = 100;
 // A player still unmatched after this long is taken out of the queue and told so
 export const QUEUE_MAX_AGE_MS = 120_000;
@@ -35,27 +36,37 @@ export const addToAnonMatchmakingQueue = async ( anonymousPlayer ) => {
 
 // Take one player out of the queue, e.g. they closed the tab while searching.
 // Members are the player JSON, so find theirs by user_id. Returns true if it was there.
-export const removeFromAnonMatchmakingQueue = async ( user_id ) => {
-    const members = await redis.zrange(ANONYMOUS_MATCHMAKING_QUEUE_KEY, 0, -1);
+const removeFromQueue = async ( queueKey, user_id ) => {
+    const members = await redis.zrange(queueKey, 0, -1);
     const raw = members.find(member => getObjectFromRedisString(member).user_id === user_id);
     if(!raw){
         return false;
     }
-    const removed = await redis.zrem(ANONYMOUS_MATCHMAKING_QUEUE_KEY, raw);
+    const removed = await redis.zrem(queueKey, raw);
     if(removed){
-        logger.info(`[ANONYMOUS Q] Removed ${user_id} from the queue`);
+        logger.info(`[${queueKey}] Removed ${user_id} from the queue`);
     }
     return removed === 1;
+};
+export const removeFromAnonMatchmakingQueue = ( user_id ) => removeFromQueue(ANONYMOUS_MATCHMAKING_QUEUE_KEY, user_id);
+export const removeFromRankedMatchmakingQueue = ( user_id ) => removeFromQueue(RANKED_MATCHMAKING_QUEUE_KEY, user_id);
+
+// A signed-in player joins the ranked queue. Same "queued" event as the guest queue,
+// so the home page handles both the same way.
+export const addToRankedMatchmakingQueue = async ( rankedPlayer ) => {
+    await redis.zadd(RANKED_MATCHMAKING_QUEUE_KEY, Date.now(), getStringForRedis(rankedPlayer));
+    logger.info(`[RANKED Q] ${rankedPlayer.user_id} (account ${rankedPlayer.account_id}, ${rankedPlayer.rating}) joined`);
+    matchmakingEvents.emit("matchmaking:anon:queued", rankedPlayer);
 };
 
 // Remove everyone who has waited longer than QUEUE_MAX_AGE_MS (score = time they joined)
 // and emit matchmaking:anon:expired for each, so their page can stop searching.
-const expireStaleQueueEntries = async() => {
+const expireStaleQueueEntries = async( queueKey ) => {
     const cutoff = Date.now() - QUEUE_MAX_AGE_MS;
-    const stale = await redis.zrangebyscore(ANONYMOUS_MATCHMAKING_QUEUE_KEY, "-inf", cutoff);
+    const stale = await redis.zrangebyscore(queueKey, "-inf", cutoff);
     for(const raw of stale){
         // zrem result guards against a player being matched at the same moment
-        const removed = await redis.zrem(ANONYMOUS_MATCHMAKING_QUEUE_KEY, raw);
+        const removed = await redis.zrem(queueKey, raw);
         if(!removed) continue;
         const { user_id } = getObjectFromRedisString(raw);
         logger.info(`[ANONYMOUS Q] ${user_id} waited over ${QUEUE_MAX_AGE_MS / 1000}s, removed from the queue`);
@@ -65,7 +76,7 @@ const expireStaleQueueEntries = async() => {
 
 const runAnonymousMatchmaking = async() => {
     // stale players must not be paired: their tab may be long gone
-    await expireStaleQueueEntries();
+    await expireStaleQueueEntries(ANONYMOUS_MATCHMAKING_QUEUE_KEY);
 
     //Step 1 of matchmaking anonymously, is to find all the people in the queue.    
     const anonymousQueueMembers = await redis.zrange(ANONYMOUS_MATCHMAKING_QUEUE_KEY,
@@ -137,16 +148,56 @@ const runAnonymousMatchmaking = async() => {
     }
 }
 
-export const clearAnonMatchmakingQueue = async() => {
-        logger.info(`Removing Anonymous members on server start`);
-        const removed = await redis.del(ANONYMOUS_MATCHMAKING_QUEUE_KEY);
-        logger.info(`Anonymous Matchmaking queue cleared (${removed ? "queue existed" : "queue already empty"})`);
+// Ranked: pair by closest rating within each player's window (ranked/pairing.js)
+const runRankedMatchmaking = async() => {
+    await expireStaleQueueEntries(RANKED_MATCHMAKING_QUEUE_KEY);
+
+    const members = await redis.zrange(RANKED_MATCHMAKING_QUEUE_KEY, 0, MATCHMAKING_WINDOW_SIZE - 1, "WITHSCORES");
+    if(members.length < 4){
+        return; // fewer than two players
+    }
+    const entries = [];
+    for(let i = 0; i < members.length; i += 2){
+        entries.push({ ...getObjectFromRedisString(members[i]), _raw : members[i], joinedAt : Number(members[i + 1]) });
+    }
+
+    for(const [playerA, playerB] of pairByRating(entries, Date.now())){
+        const results = await redis.multi()
+            .zrem(RANKED_MATCHMAKING_QUEUE_KEY, playerA._raw)
+            .zrem(RANKED_MATCHMAKING_QUEUE_KEY, playerB._raw)
+            .exec();
+        const removedA = results[0][1];
+        const removedB = results[1][1];
+        if(removedA && removedB){
+            logger.info(`[RANKED Q] Match: ${playerA.rating} vs ${playerB.rating}`);
+            const room = roomManager.createRoom(playerA, playerB, "ranked");
+            matchmakingEvents.emit("matchmaking:anon:match_found", roomManager.getRoomPayloadForClient(room));
+        }else{
+            // one of them left meanwhile: put the other back where they were
+            if(removedA) await redis.zadd(RANKED_MATCHMAKING_QUEUE_KEY, playerA.joinedAt, playerA._raw);
+            if(removedB) await redis.zadd(RANKED_MATCHMAKING_QUEUE_KEY, playerB.joinedAt, playerB._raw);
+        }
+    }
+}
+
+export const clearMatchmakingQueues = async() => {
+        logger.info(`Removing queued players on server start`);
+        const removed = await redis.del(ANONYMOUS_MATCHMAKING_QUEUE_KEY, RANKED_MATCHMAKING_QUEUE_KEY);
+        logger.info(`Matchmaking queues cleared (${removed} existed)`);
 }
 
 
+// one pass at a time: a slow Redis must not start a second pass on top of the first
+let matchmakingRunning = false;
 setInterval(async() => {
-   await runAnonymousMatchmaking();
+   if(matchmakingRunning) return;
+   matchmakingRunning = true;
+   try{
+       await runAnonymousMatchmaking();
+       await runRankedMatchmaking();
+   }catch(err){
+       logger.error(`Matchmaking pass failed: ${err.stack || err}`);
+   }finally{
+       matchmakingRunning = false;
+   }
 },2100);
-
-
-

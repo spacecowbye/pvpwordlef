@@ -31,6 +31,8 @@ export class Game{
         this.ends_at = null;        // ms timestamp (server clock)
         this.clockTimer = null;
         this.room_id = Room.room_id;
+        this.mode = Room.mode;            // "casual" | "ranked"
+        this.ratingChanges = null;        // ranked only, once saved: { [user_id]: { before, after, delta } }
         this.players = Room.players;
         this.WORDLE_ANSWER = getRandomWordforWordle();
         logger.info(`[WORDLE] For room_id ${this.room_id} the answer words is ${this.WORDLE_ANSWER}`);

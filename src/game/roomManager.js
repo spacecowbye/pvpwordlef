@@ -33,7 +33,8 @@ class RoomManager{
     verifyUserInRoom(client_room_id,client_user_id){
         return this.userIdToRoomMapping.get(client_user_id) === client_room_id ;
     }
-    createRoom(playerA,playerB){
+    // mode "ranked": both players are signed in (their account usernames are unique)
+    createRoom(playerA,playerB,mode = "casual"){
         //creats room object on index page
         logger.info(playerA);
 
@@ -43,12 +44,12 @@ class RoomManager{
         // The live player objects are in userService (playerA/B here are Redis copies).
         const liveA = userService.verifyUser(playerA.user_id);
         const liveB = userService.verifyUser(playerB.user_id);
-        if(liveA && liveB && liveA.username === liveB.username){
+        if(mode !== "ranked" && liveA && liveB && liveA.username === liveB.username){
             liveB.username = generateUsernameExcept(liveA.username);
         }
 
         const room_id = this.generateUniqueRoomId();
-        const room = new Room(room_id,players);
+        const room = new Room(room_id,players,mode);
 
         // set room manager maps here
         this.roomIdToRoomMapping.set(room_id,room);
@@ -102,10 +103,19 @@ class RoomManager{
         const opponent_user_id = room.expectedPlayers
             .map(player => player.user_id)
             .find(id => id !== user_id);
-        return {
-            you : userService.verifyUser(user_id)?.username ?? "You",
-            opponent : userService.verifyUser(opponent_user_id)?.username ?? "Opponent",
+        const me = userService.verifyUser(user_id);
+        const them = userService.verifyUser(opponent_user_id);
+        const names = {
+            you : me?.username ?? "You",
+            opponent : them?.username ?? "Opponent",
         };
+        // ranked: both ratings as they were when the game was made
+        if(room.mode === "ranked"){
+            names.ranked = true;
+            names.you_rating = me?.rating ?? null;
+            names.opponent_rating = them?.rating ?? null;
+        }
+        return names;
     }
     isPlayerInRoom(room_id, user_id){
         const room = this.roomIdToRoomMapping.get(room_id);

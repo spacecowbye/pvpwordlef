@@ -95,7 +95,9 @@ let modalOpen = false;
 //   answer   the word as five small tiles (green when tone is 'win')
 // Without a title it renders exactly like showNotification.
 // Resolves when dismissed: button, Enter, Escape, or a click on the backdrop.
-function showGameModal({ tone = 'neutral', eyebrow, title, message, answer, buttonText = 'OK' }) {
+// note: optional extra line under the message (ranked duels: the rating change).
+// It gets data-modal-note so the page can update it after the dialog opened.
+function showGameModal({ tone = 'neutral', eyebrow, title, message, answer, note, buttonText = 'OK' }) {
   injectStyles();
   modalOpen = true;
 
@@ -133,6 +135,7 @@ function showGameModal({ tone = 'neutral', eyebrow, title, message, answer, butt
     }
 
     add('p', title ? 'pvp-dialog-sub' : 'pvp-dialog-text', message);
+    if (note) add('p', 'pvp-dialog-note', note).setAttribute('data-modal-note', '');
 
     let button = add('button', 'pvp-btn-minimal', buttonText);
     button.type = 'button';
@@ -362,6 +365,16 @@ function injectStyles() {
         line-height: 1.6;
         letter-spacing: 0.02em;
     }
+
+    .pvp-dialog-note {                  /* ranked: "Rating 816 (+16)" */
+        margin: -12px 0 24px;
+        color: var(--text);
+        font-family: monospace;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+    }
+    .pvp-dialog-note .up   { color: #8cc084; }
+    .pvp-dialog-note .down { color: #e57373; }
 
     .pvp-answer {
         display: flex;

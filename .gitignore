@@ -3,3 +3,5 @@ node_modules
 notes_to_self
 .DS_Store
 src/.DS_store
+# database dumps from backup-db.sh (contain emails)
+backups/

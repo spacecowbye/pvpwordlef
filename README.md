@@ -7,7 +7,8 @@ Real-time head-to-head Wordle. Two anonymous players are matched from the home p
 ## Stack
 
 - Node.js (ES modules), Express 5, Socket.IO 4
-- Redis (via `ioredis`) for the anonymous matchmaking queue
+- Redis (via `ioredis`) for the matchmaking queues, login codes and rate limits
+- Postgres (via `pg`) for accounts, ratings and ranked match history
 - `winston` for logging, `dotenv` for config
 - Plain HTML/JS on the client, no build step
 
@@ -18,11 +19,16 @@ Real-time head-to-head Wordle. Two anonymous players are matched from the home p
    npm install
    ```
 2. Start Redis on the default address, `localhost:6379`. `ioredis` connects there with no config, and the server exits if it can't write to the queue.
-3. Create a `.env` file in the project root with:
+3. Copy `.env.sample` to `.env` and fill it in (every setting is explained there).
+   For accounts locally, start Postgres and make the database once:
+   ```bash
+   brew services start postgresql@18
+   createdb pvpwordle
    ```
-   NODE_ENV=development
-   ```
-   The server always listens on port 7001 (hard-coded in `src/index.js`).
+   Tables are created at startup (`src/db/migrations/`). Without `DATABASE_URL` the site
+   runs guest-only: no sign-in, ranked or leaderboard. Without `RESEND_API_KEY`, email
+   login codes are printed in the server log instead of being sent.
+   The server listens on port 7001 (`PORT` overrides it).
    The allowed-word list is `src/utils/allowedWords.txt`, loaded into memory at startup. Only the server checks guesses.
 4. Run the server:
    ```bash
@@ -33,7 +39,8 @@ Real-time head-to-head Wordle. Two anonymous players are matched from the home p
 
 ## Deploy (Docker Compose + nginx)
 
-The stack is three containers: **nginx** published on host port 7001, the Node **app**, and **redis**. nginx proxies everything to the app, including Socket.IO WebSockets. All images are multi-arch, so it builds natively on a Raspberry Pi (64-bit OS).
+The stack is four containers: **nginx** published on host port 7001, the Node **app**, **redis**, and **db** (Postgres 16, data in the `pgdata` volume).
+Before the first deploy, create `.env` next to `docker-compose.yml` from `.env.sample`; at least `POSTGRES_PASSWORD` is required. nginx proxies everything to the app, including Socket.IO WebSockets. All images are multi-arch, so it builds natively on a Raspberry Pi (64-bit OS).
 
 On the Pi:
 
@@ -64,10 +71,11 @@ Notes:
 - Redeploying restarts the app, which ends any games in progress.
 - HTTPS is handled by Cloudflare; nginx and the app speak plain HTTP.
 - Locally, the app reads `REDIS_URL` (default `localhost:6379`). Compose sets it to `redis://redis:6379`.
+- Back up the database with `./backup-db.sh` (keeps the newest 14 dumps in `backups/`; cron line and restore command at the top of the script).
 
 ## How a match works
 
-1. **Home (`public/index.html`).** Clicking Play emits `matchmaking:anon:join`. The server stores the player in a Redis sorted set, scored by timestamp.
+1. **Home (`public/index.html`).** Clicking **Quick duel · 1v1** emits `matchmaking:anon:join` (Play ranked uses `matchmaking:ranked:join`). The server stores the player in a Redis sorted set, scored by timestamp.
 2. **Matchmaking (`src/services/matchmakingService.js`).** Runs every 2.1 seconds, pairs the two oldest queued players, creates a room, and tells both clients to go to `/duel/<room_id>`.
 3. **Duel room (`/duel/:room_id`).** The page emits `duel:anon:joinRoom`. Each player has a random sarcastic name such as "Discount Shakespeare" (`src/utils/usernameUtils.js`). The server sends both names (`duel:anon:PLAYER_NAMES`), shown on cards either side of the board; the arrows beside the board show which row each player is on. The first player waits. When the second joins, the server emits `duel:anon:ROOM_READY` and starts a game with a random answer.
 4. **Guessing.** The client emits `duel:anon:SUBMIT_GUESS`. The server checks the word against the allowed list (rejecting it with `duel:anon:invalidGuess`), evaluates it and sends:
@@ -76,6 +84,21 @@ Notes:
 5. **Animations (`public/duelDynamicUi.js`, `public/duel.html`).** Your own row flips to reveal. The opponent's row is animated in colour only, then their arrow moves down. Key input is ignored while any animation is playing.
 
 Full event list and payloads: `notes_to_self/Sockets.md`.
+
+## Accounts, ranked and the leaderboard
+
+Guests can play everything, unrated, and only ever meet other guests. Signing in adds a rating, ranked duels and the leaderboard at `/leaderboard`.
+
+- **Sign in** (top right on the home page): "Continue with Google", or an email address and the 6-digit code mailed to it. No passwords and no username step. A new account gets a unique funny name, changeable from the name menu. Google and email sign-in with the same address are the same account.
+- **Play ranked** (signed in only) uses its own queue, `matchmaking:ranked:join`, and pairs the closest ratings. Each player accepts opponents within ±100 at first, widening by 50 every 10 s. One ranked game or queue entry per account at a time.
+- **Elo:** everyone starts at 800. K is 40 for the first 20 ranked games, then 20. Solving first is a win, both out of guesses or the clock running out is a draw, and leaving mid-game is a loss. Games that never started (no-show, or left before the start) don't count. The result dialog shows the change, e.g. "Rating 816 (+16)".
+- **Leaderboard:** the top 100 players with at least 5 ranked games.
+
+Code: `src/routes/auth.routes.js` (API, listed at the top), `src/auth/` (sessions, codes, mail, Google token check), `src/db/` (pool, migrations, queries), `src/ranked/` (Elo, pairing, saving results), `public/account.js` (top bar + sign-in dialog), `public/leaderboard.html`. Tests: `npm test`.
+
+Setting up the outside services (values go in `.env`, see `.env.sample`):
+- **Google:** Google Cloud Console → APIs & Services → Credentials → OAuth client ID, type "Web application". Authorized JavaScript origins: your `https://` domain and `http://localhost:7001`. Copy the client ID into `GOOGLE_CLIENT_ID`; the client secret isn't needed.
+- **Resend (email codes):** verify your sending domain (add its DNS records in Cloudflare), create an API key for `RESEND_API_KEY`, and set `MAIL_FROM` to an address on that domain. Until then, production shows only the Google button.
 
 ## Rooms with friends (2–6 players)
 

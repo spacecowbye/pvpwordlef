@@ -63,6 +63,11 @@ socket.on("duel:anon:ALREADY_JOINED", () => {
   showError("This duel is already open in another tab. Check there.");
 });
 
+// 6c. Ranked seat, but this browser isn't signed in to the account that owns it
+socket.on("duel:anon:SIGNED_OUT", () => {
+  showError("This is a ranked game. Sign in on this browser to play it.");
+});
+
 // 7. Invalid arguements passed in by client
 socket.on("duel:anon:INVALID_ARGUEMENTS", () => {
   showError("Invalid room or player data");
@@ -79,6 +84,10 @@ socket.on(`duel:anon:PLAYER_NAMES`,( payload )=> {
 });
 socket.on(`duel:anon:game_over`,( payload )=> {
   window.dispatchEvent(new CustomEvent(`duel:anon:game_over`, { detail : payload }));
+});
+// ranked only: our rating change, a moment after game_over (once it's saved)
+socket.on(`duel:ranked:rating`,( payload )=> {
+  window.dispatchEvent(new CustomEvent(`duel:ranked:rating`, { detail : payload }));
 });
 socket.on(`duel:anon:invalidGuess`,( payload )=> {
   window.dispatchEvent(new CustomEvent(`duel:anon:invalidGuess`, { detail : payload }));

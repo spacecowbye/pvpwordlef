@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>pvpWordle — Arena</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Clear+Sans:wght=400;700&family=Outfit:wght=300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg:             #000;
@@ -46,7 +43,7 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: 'Outfit', sans-serif;
+      font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
     }
 
     .shell {
@@ -894,8 +891,31 @@ function pickLine(lines) {
   return lines[Math.floor(Math.random() * lines.length)];
 }
 
+// ---------- Ranked rating ----------
+// The rating change arrives as its own event a moment after game_over (it's saved
+// to the database first). Whichever comes second fills in the dialog's note line.
+let ratingChange = null;
+
+function ratingNoteHtml(change) {
+  if (!change) return 'Rating: saving…';
+  const sign = change.delta > 0 ? '+' : '';
+  const cls = change.delta > 0 ? 'up' : change.delta < 0 ? 'down' : '';
+  return `Rating ${change.after} <span class="${cls}">(${sign}${change.delta})</span>`;
+}
+
+function renderRatingNote() {
+  const el = document.querySelector('[data-modal-note]');
+  if (el) el.innerHTML = ratingNoteHtml(ratingChange);
+}
+
+window.addEventListener('duel:ranked:rating', (e) => {
+  ratingChange = e.detail;
+  renderRatingNote();
+});
+
 // Final result from the server, shown after the last reveal has finished
-function showGameOver({ outcome, reason, answer, opponent_name }) {
+function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_change }) {
+  if (rating_change) ratingChange = rating_change; // a reconnect after it was saved
   gameOver = true;
   stopClock();
   setEmotesEnabled(false);
@@ -925,14 +945,17 @@ function showGameOver({ outcome, reason, answer, opponent_name }) {
                 : reason === 'abandoned' ? (tone === 'win' ? 'Win by forfeit' : 'Forfeit')
                 : 'Match over';
 
-  return showGameModal({
+  const modal = showGameModal({
     tone,
     eyebrow,
     title: result.title,
     answer,
     message: result.message,
+    note: ranked ? ' ' : undefined,
     buttonText: 'Back home',
-  }).then(() => { window.location.href = '/'; });
+  });
+  if (ranked) renderRatingNote();
+  return modal.then(() => { window.location.href = '/'; });
 }
 
 window.addEventListener('duel:anon:game_over', (e) => {
@@ -942,15 +965,23 @@ window.addEventListener('duel:anon:game_over', (e) => {
 
 // Side cards: random names from the server
 
+// ranked duels show each rating next to the name: { 'you-name': 812, 'opp-name': 790 }
+const cardRatings = {};
+
 function setName(id, name) {
   const el = document.getElementById(id);
-  el.textContent = name;
-  el.title = name;
+  const rating = cardRatings[id];
+  el.textContent = rating ? `${name} · ${rating}` : name;
+  el.title = el.textContent;
   el.classList.remove('pending');
 }
 
 window.addEventListener('duel:anon:PLAYER_NAMES', (e) => {
-  const { you, opponent } = e.detail || {};
+  const { you, opponent, ranked, you_rating, opponent_rating } = e.detail || {};
+  if (ranked) {
+    cardRatings['you-name'] = you_rating;
+    cardRatings['opp-name'] = opponent_rating;
+  }
   setName('you-name', you || 'You');
   setName('opp-name', opponent || 'Opponent');
 });

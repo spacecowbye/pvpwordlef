@@ -1,4 +1,11 @@
-# pvpWordle stack: nginx (public) -> app (Node + Socket.IO) -> redis (matchmaking queue)
+# pvpWordle stack: nginx (public) -> app (Node + Socket.IO) -> redis (queues, login codes)
+#                                                             -> db (Postgres: accounts, ratings)
+#
+# Secrets come from .env next to this file (Compose reads it by itself):
+#   POSTGRES_PASSWORD   required, e.g. from: openssl rand -hex 24
+#   GOOGLE_CLIENT_ID    optional, enables "Sign in with Google"
+#   RESEND_API_KEY      optional, enables email login codes (with MAIL_FROM)
+#   MAIL_FROM           e.g. pvpWordle <login@your-domain>
 #
 # The app keeps rooms and games in memory, so run exactly ONE app container.
 # Scaling it out would need sticky sessions and shared game state.
@@ -11,8 +18,14 @@ services:
     environment:
       NODE_ENV: production
       REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://pvpwordle:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/pvpwordle
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       redis:
+        condition: service_healthy
+      db:
         condition: service_healthy
     expose:
       - "7001"
@@ -29,6 +42,27 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pvpwordle
+      POSTGRES_DB: pvpwordle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      # accounts and ratings live here: survives rebuilds and ./deploy.sh down
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pvpwordle -d pvpwordle"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -56,3 +90,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  pgdata:

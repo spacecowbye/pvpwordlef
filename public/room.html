@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>pvpWordle — Room</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Clear+Sans:wght=400;700&family=Outfit:wght=300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     /* Board, tiles, keyboard and taunts are copied from duel.html so both pages look the same */
     :root {
@@ -36,7 +33,7 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: 'Outfit', sans-serif;
+      font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
@@ -158,7 +155,7 @@
       height: 46px; padding: 0 14px;
       border: 1px solid #3a3a3a; border-radius: 8px;
       background: var(--panel); color: var(--text);
-      font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; /* 16px: iOS won't zoom */
+      font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 600; /* 16px: iOS won't zoom */
     }
     .name-field input:focus { outline: none; border-color: var(--green); }
     .field-error { margin: -10px 0 0; min-height: 16px; color: var(--opponent-color); font-size: 12px; }
@@ -209,7 +206,7 @@
       color: #fff;
       border: none;
       padding: 14px 44px;
-      font-family: 'Outfit', sans-serif;
+      font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
       font-size: 18px;
       font-weight: 700;
       letter-spacing: 2px;
@@ -224,7 +221,7 @@
     .text-btn {
       align-self: center;
       background: none; border: 0; padding: 6px 10px;
-      color: var(--muted); font-family: 'Outfit', sans-serif; font-size: 13px;
+      color: var(--muted); font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px;
       text-decoration: underline; text-underline-offset: 3px;
       cursor: pointer;
     }

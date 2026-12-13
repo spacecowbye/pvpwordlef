@@ -122,6 +122,8 @@ class GameManager{
             answer : gameState.WORDLE_ANSWER,
             player_user_ids : gameState.players.map(p => p.user_id)
         });
+        // finished games only (not pre-start forfeits): ranked/ratingService applies Elo from this
+        gameManagerEvents.emit(`duel:game_finished`, { room_id : gameState.room_id, winner_user_id, reason });
     }
 
     // Milliseconds left on the match clock (0 once it has run out)
@@ -156,6 +158,9 @@ class GameManager{
             outcome : winner === null ? "draw" : (winner === user_id ? "win" : "lose"),
             reason : gameState.end_reason,
             answer : gameState.WORDLE_ANSWER,
+            ranked : gameState.mode === "ranked",
+            // null until the result is saved (a moment after the game ends)
+            rating_change : gameState.ratingChanges?.[user_id] ?? null,
         };
     }
 

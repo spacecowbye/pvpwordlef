@@ -1,8 +1,8 @@
 // Sign-in, shared by the home page and the leaderboard.
 //
 // Put <div id="account-slot"></div> in the top bar. This file fills it with a
-// Leaderboard link and either "Sign in" or your name + rating (a menu with
-// Change name / Sign out), and owns the sign-in dialog:
+// Leaderboard link and either "Sign in" or a Profile button (a menu with your
+// name, rating and record, Change name / Sign out), and owns the sign-in dialog:
 //   Google button, or email -> 6-digit code. No passwords, no username step:
 //   new accounts get a funny name, changeable from the menu.
 //
@@ -79,13 +79,17 @@
       .acct-signin:hover { border-color: var(--green); }
       .acct-chip-wrap { position: relative; }
       .acct-chip {
-        display: flex; align-items: center; gap: 8px; max-width: 220px;
-        background: #0b0b0b; color: var(--text); border: 1px solid var(--border); border-radius: 20px;
-        padding: 5px 12px; font: 500 13px 'Outfit', sans-serif; cursor: pointer;
+        display: flex; align-items: center; gap: 7px;
+        background: #161616; color: var(--text); border: 1px solid #3a3a3a; border-radius: 20px;
+        padding: 6px 12px 6px 10px; font: 600 13px 'Outfit', sans-serif; letter-spacing: 0.04em;
+        cursor: pointer; transition: border-color .15s, background .15s;
       }
-      .acct-chip:hover { border-color: #333; }
-      .acct-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .acct-chip .rating { color: var(--green); font-family: monospace; font-weight: 700; }
+      .acct-chip:hover, .acct-chip[aria-expanded="true"] { border-color: var(--green); background: #1c1c1c; }
+      .acct-chip svg { width: 15px; height: 15px; flex: none; }
+      .acct-chip .caret { width: 10px; height: 10px; color: var(--muted); transition: transform .15s; }
+      .acct-chip[aria-expanded="true"] .caret { transform: rotate(180deg); }
+      .acct-menu .who { margin: 6px 10px 2px; color: var(--text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+      .acct-menu .who .rating { margin-left: 6px; color: var(--green); font-family: monospace; font-weight: 700; }
       .acct-menu {
         position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 180px;
         background: #0f0f0f; border: 1px solid #262626; border-radius: 10px; padding: 6px;
@@ -163,9 +167,12 @@
       return;
     }
 
-    const chip = el('button', { class: 'acct-chip', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
-      el('span', { class: 'name' }, state.user.username),
-      el('span', { class: 'rating' }, String(state.user.rating)));
+    const chip = el('button', { class: 'acct-chip', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
+    chip.innerHTML =
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+      '<path d="M2.5 14.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+      'Profile' +
+      '<svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const wrap = el('div', { class: 'acct-chip-wrap' }, chip);
     chip.addEventListener('click', () => { if (closeMenu) closeMenu(); else openMenu(wrap, chip); });
     slot.append(wrap);
@@ -176,6 +183,7 @@
     const record = u.games ? `${u.wins}W ${u.losses}L ${u.draws}D` : 'No ranked games yet';
     const rank = state.rank ? `#${state.rank} on the leaderboard` : 'Play 5 ranked games to get on the leaderboard';
     const menu = el('div', { class: 'acct-menu', role: 'menu' },
+      el('p', { class: 'who' }, u.username, el('span', { class: 'rating' }, String(u.rating))),
       el('p', {}, `${record}. ${rank}.`),
       el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openRename(); } }, 'Change name'),
       el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); signOut(); } }, 'Sign out'));

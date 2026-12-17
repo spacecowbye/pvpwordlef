@@ -188,6 +188,14 @@ function sendDrawOffer(done){
 function sendDrawResponse(accept){
   socket.emit(`duel:anon:DRAW_RESPONSE`, { accept });
 }
+// done({ ok }) or done({ ok : false, reason : "not_running" | "already" | "too_late" | "no_reply" })
+function sendBerserk(done){
+  socket.timeout(5000).emit(`duel:anon:BERSERK`, (err, res) => done(err ? { ok : false, reason : "no_reply" } : res));
+}
+// we went berserk ({ remaining_ms }), the opponent did, or a berserk clock ran out
+["duel:anon:berserk", "duel:anon:opp_berserk", "duel:anon:out_of_time", "duel:anon:opp_out_of_time"].forEach(event => {
+  socket.on(event, (payload) => window.dispatchEvent(new CustomEvent(event, { detail : payload })));
+});
 // the opponent offered a draw / declined ours / an offer lapsed unanswered
 ["duel:anon:draw_offered", "duel:anon:draw_declined", "duel:anon:draw_expired"].forEach(event => {
   socket.on(event, () => window.dispatchEvent(new CustomEvent(event)));

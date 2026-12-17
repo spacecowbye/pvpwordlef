@@ -126,6 +126,19 @@ export const registerSocketHandlers = (io) => {
         }
     });
 
+    // Berserk: the player gets their new (halved) time left, the opponent just hears it
+    // happened. Same for a berserk player's own clock running out.
+    const opponentOf = (room_id, user_id) =>
+        roomManager.roomIdToRoomMapping.get(room_id)?.players.find(p => p.user_id !== user_id)?.user_id;
+    gameManagerEvents.on(`duel:berserk`,({ room_id, user_id, remaining_ms }) => {
+        userService.userIdToSocketMap.get(user_id)?.emit(`duel:anon:berserk`, { remaining_ms });
+        userService.userIdToSocketMap.get(opponentOf(room_id, user_id))?.emit(`duel:anon:opp_berserk`);
+    });
+    gameManagerEvents.on(`duel:out_of_time`,({ room_id, user_id }) => {
+        userService.userIdToSocketMap.get(user_id)?.emit(`duel:anon:out_of_time`);
+        userService.userIdToSocketMap.get(opponentOf(room_id, user_id))?.emit(`duel:anon:opp_out_of_time`);
+    });
+
     // forward guess rejections and unexpected errors from gameManager to the player who caused them
     gameManagerEvents.on(`duel:anon:invalidGuess`,(payload) => {
         const { user_id, attemptedGuess, reason = "not_a_word" } = payload;
@@ -314,6 +327,13 @@ export const registerSocketHandlers = (io) => {
             const seat = seatedPlayer();
             if(!seat) return reply({ ok : false, reason : "not_running" });
             reply(gameManager.offerDraw(seat.room_id, seat.user_id));
+        })
+        // ack: { ok } or { ok : false, reason : "not_running" | "already" | "too_late" }
+        socket.on("duel:anon:BERSERK",(ack) => {
+            const reply = typeof ack === "function" ? ack : () => {};
+            const seat = seatedPlayer();
+            if(!seat) return reply({ ok : false, reason : "not_running" });
+            reply(gameManager.berserk(seat.room_id, seat.user_id));
         })
         socket.on("duel:anon:DRAW_RESPONSE",(payload) => {
             const seat = seatedPlayer();

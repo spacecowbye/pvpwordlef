@@ -34,6 +34,9 @@ export class Game{
         // Shared match clock, set by gameManager.startGame
         this.ends_at = null;        // ms timestamp (server clock)
         this.clockTimer = null;
+        // Players who went berserk: user_id -> { ends_at, timer }. Their own clock,
+        // half of what was left when they pressed it (gameManager.berserk)
+        this.berserk = {};
         this.room_id = Room.room_id;
         this.mode = Room.mode;            // "casual" | "ranked"
         this.vsBot = !!Room.vsBot;        // bot games are never rated

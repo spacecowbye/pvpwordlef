@@ -26,3 +26,9 @@ test("underdog: 800 beating 1000 gains 15, losing costs 5 (K=20)", () => {
 test("expected scores of both players add up to 1", () => {
     assert.ok(Math.abs(expectedScore(900, 1234) + expectedScore(1234, 900) - 1) < 1e-12);
 });
+
+test("berserk win doubles the change on both sides", () => {
+    assert.equal(newRating(800, 800, 1, 50, 2), 820);
+    assert.equal(newRating(800, 800, 0, 50, 2), 780);
+    assert.equal(newRating(800, 1000, 1, 50, 2), 830);
+});

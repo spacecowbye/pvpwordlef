@@ -10,6 +10,7 @@
 //   game never started      -> void, no rating change (no-show, or left before the start).
 //                              Those never reach finishGame, so they never get here.
 //   against a bot           -> unrated (src/bot/), even when it came from the ranked queue
+//   winner went berserk     -> both players' rating change is doubled (gameManager.berserk)
 import { Logger } from "../utils/logger.js";
 import gameManager, { gameManagerEvents } from "../game/gameManager.js";
 import roomManager from "../game/roomManager.js";
@@ -77,9 +78,12 @@ async function applyRankedResult({ room_id, winner_user_id, reason }){
     }
     const result = (p) => winner_user_id === null ? "draw" : (winner_user_id === p.user_id ? "win" : "loss");
 
+    // Berserk: halved your own clock, so a win takes double the points off the opponent
+    const multiplier = winner_user_id !== null && game.berserk[winner_user_id] ? 2 : 1;
     const changes = await recordRankedMatch({
         room_id,
         reason,
+        multiplier,
         answer : game.WORDLE_ANSWER,
         players : players.map(p => ({ account_id : p.account_id, score : SCORE[result(p)], guesses : [...p.attempts] })),
     });

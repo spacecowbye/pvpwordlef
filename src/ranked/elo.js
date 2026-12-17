@@ -13,6 +13,7 @@ export const expectedScore = (rating, opponentRating) =>
     1 / (1 + 10 ** ((opponentRating - rating) / 400));
 
 // score: 1 | 0.5 | 0. gamesPlayed: ranked games before this one.
-export function newRating(rating, opponentRating, score, gamesPlayed){
-    return Math.round(rating + kFactor(gamesPlayed) * (score - expectedScore(rating, opponentRating)));
+// multiplier: 2 when the winner went berserk (gameManager.berserk), for both players.
+export function newRating(rating, opponentRating, score, gamesPlayed, multiplier = 1){
+    return Math.round(rating + multiplier * kFactor(gamesPlayed) * (score - expectedScore(rating, opponentRating)));
 }

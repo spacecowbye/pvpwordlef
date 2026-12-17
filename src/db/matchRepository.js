@@ -5,9 +5,10 @@ import { newRating } from "../ranked/elo.js";
 const RESULT_NAME = { 1 : "win", 0.5 : "draw", 0 : "loss" };
 
 // players: exactly two of { account_id, score (1 | 0.5 | 0), guesses: string[] }.
-// Returns Map(account_id -> { before, after, delta }), or null if this room was
+// multiplier: 2 when the winner went berserk, else 1. It scales both players' change.
+// Returns Map(account_id -> { before, after, delta, multiplier }), or null if this room was
 // already recorded (a result is never applied twice).
-export async function recordRankedMatch({ room_id, reason, answer, players }){
+export async function recordRankedMatch({ room_id, reason, answer, players, multiplier = 1 }){
     const [a, b] = players;
     if(!a || !b || a.account_id === b.account_id){
         throw new Error("recordRankedMatch needs two different accounts");
@@ -33,8 +34,8 @@ export async function recordRankedMatch({ room_id, reason, answer, players }){
         for(const [me, opp] of [[a, b], [b, a]]){
             const mine = byId.get(me.account_id);
             const theirs = byId.get(opp.account_id);
-            const after = newRating(mine.rating, theirs.rating, me.score, mine.games);
-            changes.set(me.account_id, { before : mine.rating, after, delta : after - mine.rating });
+            const after = newRating(mine.rating, theirs.rating, me.score, mine.games, multiplier);
+            changes.set(me.account_id, { before : mine.rating, after, delta : after - mine.rating, multiplier });
         }
 
         for(const p of players){

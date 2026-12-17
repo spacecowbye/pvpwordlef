@@ -17,6 +17,7 @@
       --key-unused:     #818384; /* untried key: light gray, as in dark-mode Wordle */
       --player-color:   #538d4e; /* Green for Player */
       --opponent-color: #e63946; /* Red for Opponent */
+      --berserk:        #e8742c; /* went berserk: half the time */
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -67,7 +68,8 @@
     /* top bar, right: Offer draw + Resign, or the opponent's draw offer to answer */
     .game-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .game-actions.offer-in #draw-btn,
-    .game-actions.offer-in #resign-btn { display: none; }
+    .game-actions.offer-in #resign-btn,
+    .game-actions.offer-in #berserk-btn { display: none; }
     .action-btn {
       padding: 5px 12px;
       border: 1px solid #333;
@@ -86,6 +88,21 @@
     .action-btn:disabled { opacity: 0.4; cursor: default; }
     .action-btn.confirm,
     .action-btn.confirm:hover { color: #fff; background: var(--opponent-color); border-color: var(--opponent-color); }
+    /* Berserk: only before your first guess. Halves your time, doubles a ranked win */
+    .berserk-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--berserk);
+      border-color: rgba(232, 116, 44, 0.5);
+    }
+    .berserk-btn[hidden] { display: none; }
+    .berserk-btn:hover:not(:disabled) { color: #fff; background: var(--berserk); border-color: var(--berserk); }
+    .berserk-btn svg { width: 13px; height: 13px; }
+    @media (max-width: 420px) {
+      .berserk-btn { padding: 5px 9px; }
+      .berserk-btn .label { display: none; }   /* just the bolt on small phones */
+    }
     .draw-offer {
       display: flex;
       align-items: center;
@@ -310,6 +327,36 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .player-card.opp.revealing { animation: none; }
+    }
+    /* this player went berserk */
+    .berserk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px 1px 4px;
+      border-radius: 999px;
+      background: var(--berserk);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      animation: badgeIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+    .berserk-badge[hidden] { display: none; }
+    .berserk-badge svg { width: 10px; height: 10px; }
+    @keyframes badgeIn {
+      from { opacity: 0; transform: scale(.5); }
+      to   { opacity: 1; transform: none; }
+    }
+    /* our clock halving: a quick punch in the berserk colour */
+    .match-clock.berserk-hit { animation: berserkHit .6s ease-out; }
+    @keyframes berserkHit {
+      0%   { transform: scale(1); }
+      25%  { transform: scale(1.18); color: var(--berserk); }
+      100% { transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .berserk-badge, .match-clock.berserk-hit { animation: none; }
     }
     .card-label.bot::after {            /* the bot logo, /bot.svg */
       content: '';
@@ -572,6 +619,7 @@
         <button class="action-btn accept" id="draw-accept" type="button">Accept</button>
         <button class="action-btn" id="draw-decline" type="button">Decline</button>
       </div>
+      <button class="action-btn berserk-btn" id="berserk-btn" type="button" aria-label="Berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg><span class="label">Berserk</span></button>
       <button class="action-btn" id="draw-btn" type="button" disabled>Offer draw</button>
       <button class="action-btn" id="resign-btn" type="button" disabled>Resign</button>
     </div>
@@ -586,7 +634,7 @@
 
       <div class="you-side">
         <aside class="player-card you" aria-label="You">
-          <span class="card-label">You</span>
+          <span class="card-label">You <span class="berserk-badge" id="you-berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg>Berserk</span></span>
           <span class="card-name pending" id="you-name">&nbsp;</span>
         </aside>
       </div>
@@ -645,7 +693,7 @@
       </section>
 
       <aside class="player-card opp" aria-label="Opponent">
-        <span class="card-label">Opp</span>
+        <span class="card-label">Opp <span class="berserk-badge" id="opp-berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg>Berserk</span></span>
         <span class="card-name pending" id="opp-name">&nbsp;</span>
       </aside>
       </div>
@@ -697,6 +745,7 @@
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/tabPresence.js"></script>
+<script src="/berserkSound.js"></script>
 <script src="/duelDynamicUi.js"></script>
 <script src="/duelSocketEvents.js"></script>
 <script>
@@ -708,6 +757,9 @@ let opponentRevealRowDuration = 2000;
 let currentGuess = '';
 let lastSubmittedGuess = '';
 let outOfAttempts = false; // we've used all 6 rows, still waiting on the opponent
+let outOfTime    = false; // we went berserk and our own clock ran out; the opponent plays on
+let iBerserked   = false;
+let isRanked     = false; // from PLAYER_NAMES
 let gameOver     = false;
 let gameStarted  = false; // true once both players are in (BEGIN_GAME or RESUME)
 let connectionLost = false; // our socket dropped; input waits for RESUME
@@ -840,6 +892,7 @@ function submitGuess() {
   submitGuessToServer(currentGuess);
   currentGuess="";
   waitingForServer = true;
+  refreshBerserkBtn(); // berserk is only allowed before the first guess
 }
 
 async function onGuessResult(arrayOfLettersAndStatus){
@@ -883,7 +936,7 @@ function handleKey(key) {
   // after the tab was in the background); dropping keys there lost letters.
   // Our own row can't move under us: waitingForServer holds input until our
   // reveal has finished and currentRow has advanced.
-  if (gameOver || outOfAttempts || !gameStarted || connectionLost || resumePending || modalOpen) return;
+  if (gameOver || outOfAttempts || outOfTime || !gameStarted || connectionLost || resumePending || modalOpen) return;
   let k = key.toUpperCase();
   if (k === 'ENTER')     { submitGuess(); return; }
   if (k === 'BACKSPACE') { deleteLetter(); return; }
@@ -997,7 +1050,8 @@ function ratingNoteHtml(change) {
   if (!change) return 'Rating: saving…';
   const sign = change.delta > 0 ? '+' : '';
   const cls = change.delta > 0 ? 'up' : change.delta < 0 ? 'down' : '';
-  return `Rating ${change.after} <span class="${cls}">(${sign}${change.delta})</span>`;
+  const berserk = change.multiplier > 1 ? ' · Berserk ×2' : '';
+  return `Rating ${change.after} <span class="${cls}">(${sign}${change.delta})</span>${berserk}`;
 }
 
 function renderRatingNote() {
@@ -1077,6 +1131,7 @@ function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_c
   setEmotesEnabled(false);
   if (reason === 'timeout') { clockDeadline = Date.now(); renderClock(); }
   waitingForServer = false;
+  refreshBerserkBtn();
   tabPresence.setBusy(false); // finished tab must not block Play in other tabs
   syncAllArrows();
 
@@ -1155,6 +1210,10 @@ window.addEventListener('duel:anon:PLAYER_NAMES', (e) => {
     cardRatings['you-name'] = you_rating;
     cardRatings['opp-name'] = opponent_rating;
   }
+  isRanked = !!ranked;
+  berserkBtn.title = isRanked
+    ? 'Berserk: halve your time. Win and take double the rating points.'
+    : 'Berserk: halve your time, just for the glory.';
   setName('you-name', you || 'You');
   setName('opp-name', opponent || 'Opponent');
 });
@@ -1209,6 +1268,7 @@ let resignArmed = null;    // timer while "Sure? Resign" is showing
 function setGameActionsEnabled(on) {
   actionsOn = on;
   resignBtn.disabled = !on;
+  refreshBerserkBtn();
   if (!on) { disarmResign(); hideDrawOffer(); }
   refreshDrawBtn();
 }
@@ -1304,6 +1364,74 @@ function restoreDrawOffer(state) {
   refreshDrawBtn();
 }
 
+// ---------- Berserk ----------
+// Like lichess: before your first guess you can halve your time. If your clock runs
+// out you stop and the opponent plays on; win a ranked game and the rating change is
+// doubled. The server checks all of it (gameManager.berserk).
+const berserkBtn = document.getElementById('berserk-btn');
+
+function refreshBerserkBtn() {
+  berserkBtn.hidden = !actionsOn || !gameStarted || gameOver || iBerserked || outOfTime
+                      || currentRow > 0 || waitingForServer;
+}
+
+// side: 'you' | 'opp'
+function showBerserkBadge(side) {
+  document.getElementById(`${side}-berserk`).hidden = false;
+  if (side === 'you') { iBerserked = true; refreshBerserkBtn(); }
+}
+
+berserkBtn.addEventListener('click', () => {
+  berserkBtn.blur(); // so Enter typed next goes to the game, not this button
+  if (berserkBtn.disabled || gameOver) return;
+  berserkSound.unlock();
+  berserkBtn.disabled = true;
+  sendBerserk((res) => {
+    berserkBtn.disabled = false;
+    if (res?.ok) return; // duel:anon:berserk brings the new time
+    refreshBerserkBtn();
+    showToast(res?.reason === 'too_late' ? 'Too late, you already guessed'
+            : res?.reason === 'no_reply' ? "Couldn't reach the server"
+            : "Can't go berserk now", 1800);
+  });
+});
+
+window.addEventListener('duel:anon:berserk', (e) => {
+  if (gameOver) return;
+  showBerserkBadge('you');
+  startClock(e.detail?.remaining_ms);
+  const clock = document.getElementById('match-clock');
+  clock.classList.remove('berserk-hit');
+  void clock.offsetWidth; // restart the animation
+  clock.classList.add('berserk-hit');
+  berserkSound.play(true);
+  showToast(isRanked ? 'Berserk! Half the time, double the points' : 'Berserk! Half the time', 2200);
+});
+
+window.addEventListener('duel:anon:opp_berserk', () => {
+  if (gameOver) return;
+  showBerserkBadge('opp');
+  berserkSound.play(false);
+  showToast(`${oppDisplayName()} went berserk!`, 2000);
+});
+
+window.addEventListener('duel:anon:out_of_time', () => {
+  if (gameOver || outOfAttempts) return;
+  outOfTime = true;
+  currentGuess = '';
+  paintCurrentRow();
+  setStatus('Out of time. Waiting for your opponent...');
+  showToast('Out of time. Waiting for your opponent', 3000);
+});
+
+window.addEventListener('duel:anon:opp_out_of_time', () => {
+  if (!gameOver) showToast(`${oppDisplayName()} ran out of time`, 2000);
+});
+
+// Sound needs a tap or key press first; the opponent's berserk can come any time after
+['pointerdown', 'touchend', 'keydown'].forEach(type =>
+  document.addEventListener(type, () => berserkSound.unlock(), { capture: true, passive: true }));
+
 function popEmote(cardSelector, id) {
   let taunt = TAUNTS.find(t => t.id === id);
   let card = document.querySelector(cardSelector);
@@ -1338,6 +1466,7 @@ const INVALID_GUESS_TEXT = {
   not_a_word:       'Not a valid word',
   not_started:      'Opponent hasn\'t joined yet',
   no_attempts_left: 'No attempts left',
+  out_of_time:      'Out of time',
 };
 
 function showInvalidGuessToast(reason) {
@@ -1350,6 +1479,7 @@ window.addEventListener('duel:anon:invalidGuess', (e) => {
   currentGuess = lastSubmittedGuess;
   paintCurrentRow();
   waitingForServer = false;
+  refreshBerserkBtn();
   shakeCurrentRow();
   showInvalidGuessToast(e.detail?.reason);
 });
@@ -1427,10 +1557,17 @@ function restoreFromSnapshot({ you, opponent, remaining_ms }) {
 
   opponentCurrentRow = opponent.attemptCount;
 
+  if (you.berserk) showBerserkBadge('you');
+  if (opponent.berserk) showBerserkBadge('opp');
+  outOfTime = !!you.berserk && !outOfAttempts && remaining_ms <= 0;
+  if (outOfTime) currentGuess = '';
+
   setName('you-name', you.name);
   setName('opp-name', opponent.name);
   syncAllArrows();
-  setStatus(outOfAttempts ? 'Out of attempts. Waiting for your opponent...' : `Attempt ${currentRow + 1} of 6`);
+  setStatus(outOfAttempts ? 'Out of attempts. Waiting for your opponent...'
+          : outOfTime     ? 'Out of time. Waiting for your opponent...'
+          : `Attempt ${currentRow + 1} of 6`);
   if (!outOfAttempts) paintCurrentRow();
 }
 

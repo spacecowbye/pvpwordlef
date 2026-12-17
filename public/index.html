@@ -178,10 +178,17 @@
 
     .friends-btn:active { transform: translateY(0); }
 
-    /* The play buttons share one width: the widest button's */
+    /* The play buttons share one width (the widest button's) and one height */
     .play-actions {
       display: grid;
-      gap: 22px;
+      gap: 16px;
+    }
+    .play-actions .play-btn,
+    .play-actions .friends-btn {
+      height: 52px;
+      margin-top: 0;
+      padding-top: 0;
+      padding-bottom: 0;
     }
 
     /* Start screen */
@@ -542,7 +549,7 @@
 
         <div class="play-actions">
           <button class="play-btn" id="ranked-button" type="button" hidden>
-            Play ranked <small id="ranked-rating"></small>
+            Play ranked
           </button>
 
           <button class="play-btn" id="play-button" type="button">
@@ -751,7 +758,6 @@
     const playButton = document.getElementById('play-button');
 
     document.getElementById('ranked-button').hidden = !user;
-    document.getElementById('ranked-rating').textContent = user ? `· ${user.rating}` : '';
 
     playButton.classList.toggle('secondary', !!user);
     document.getElementById('ranked-hint').hidden = !!user || !auth;

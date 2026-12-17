@@ -374,36 +374,85 @@ function injectStyles() {
         letter-spacing: 0.04em;
     }
     .pvp-dialog-note .up   { color: #8cc084; }
-    .pvp-dialog-note.share {            /* bot games: a sentence, not a number */
-        color: var(--muted);
-        font-family: inherit;
-        font-size: 13px;
-        line-height: 1.6;
-        letter-spacing: 0.02em;
+    /* bot games: who it was, and a button to copy an invite link */
+    .pvp-bot-note {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: -4px 0 24px;
     }
-    .pvp-note-reveal {                  /* "Plot twist: that was a bot" */
-        display: block;
-        margin-bottom: 4px;
+    .pvp-unmask {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+    .pvp-unmask-tag {                   /* like .pvp-dialog-eyebrow */
+        color: var(--muted);
+        font-family: monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .pvp-unmask-plate {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        margin-top: 4px;
+    }
+    .pvp-unmask-name {
+        display: inline-block;
+        color: var(--text);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+    }
+    .pvp-unmask-name.real { color: #8cc084; }
+    .pvp-unmask-ch { display: inline-block; }
+    .pvp-unmask-ch.scrambling { color: #8cc084; opacity: .75; }
+    .pvp-unmask-logo { display: none; width: 22px; height: 22px; }
+    .pvp-unmask-logo.shown { display: block; }
+    .pvp-bot-rest {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity .35s ease, transform .35s ease;
+    }
+    .pvp-bot-rest.shown { opacity: 1; transform: none; }
+    .pvp-bot-head {
         color: var(--text);
         font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
     }
-    .pvp-note-line { display: block; }
-    .pvp-note-bot {
-        width: 20px; height: 20px;
-        margin-right: 6px;
-        vertical-align: -4px;
+    .pvp-bot-line {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
     }
-    .pvp-share-btn {
-        margin-left: 4px;
-        padding: 2px 10px;
-        border: 1px solid #444;
-        border-radius: 12px;
+    .pvp-copy-btn {
+        margin-top: 14px;
+        padding: 8px 16px;
+        border: 1px solid #333;
+        border-radius: 6px;
         background: none;
         color: var(--text);
-        font: inherit;
+        font-family: 'Clear Sans', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         cursor: pointer;
+        transition: border-color .15s, background .15s;
     }
-    .pvp-share-btn:hover { border-color: var(--green, #538d4e); }
+    .pvp-copy-btn:hover { border-color: #555; }
+    .pvp-copy-btn.done { background: var(--green); border-color: var(--green); }
+    .pvp-copy-btn:focus-visible { outline: 2px solid rgba(244, 240, 234, 0.35); outline-offset: 2px; }
     .pvp-dialog-note .down { color: #e57373; }
 
     .pvp-answer {

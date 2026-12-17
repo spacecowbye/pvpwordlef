@@ -1108,48 +1108,164 @@ function revealBot(disguise, botName) {
   }, 250); // halfway through the flip
 }
 
-function renderBotNote(disguise, botName) {
+const BOT_HEADLINES = {
+  win:  'You won against a bot.',
+  lose: 'You lost to a bot.',
+  draw: 'You drew with a bot.',
+};
+
+function renderBotNote(disguise, botName, outcome) {
   const el = document.querySelector('[data-modal-note]');
   if (!el) return;
-  el.classList.add('share');
+  el.className = 'pvp-bot-note';
   el.textContent = '';
 
-  const head = document.createElement('strong');
-  head.className = 'pvp-note-reveal';
+  // The unmasking: "Your opponent / <disguise>" becomes "Was really / <bot name> [bot]"
+  const unmask = document.createElement('div');
+  unmask.className = 'pvp-unmask';
+  const tag = document.createElement('span');
+  tag.className = 'pvp-unmask-tag';
+  tag.textContent = 'Your opponent';
+  const plate = document.createElement('span');
+  plate.className = 'pvp-unmask-plate';
+  const name = document.createElement('span');
+  name.className = 'pvp-unmask-name';
   const logo = document.createElement('img');
   logo.src = '/bot.svg';
   logo.alt = '';
-  logo.className = 'pvp-note-bot';
-  head.append(logo, 'Plot twist: that was a bot');
+  logo.className = 'pvp-unmask-logo';
+  plate.append(name, logo);
+  unmask.append(tag, plate);
 
-  const who = document.createElement('span');
-  who.className = 'pvp-note-line';
-  who.textContent = botName && disguise
-    ? `"${disguise}" was really ${botName}, so this one's unrated.`
-    : "So this one's unrated.";
+  const rest = document.createElement('div');
+  rest.className = 'pvp-bot-rest';
 
-  const invite = document.createElement('span');
-  invite.className = 'pvp-note-line';
-  invite.textContent = "Invite your friends so you don't have to play pesky bots. ";
+  const head = document.createElement('strong');
+  head.className = 'pvp-bot-head';
+  head.textContent = BOT_HEADLINES[outcome] || BOT_HEADLINES.draw;
+
+  const line = document.createElement('span');
+  line.className = 'pvp-bot-line';
+  line.textContent = "Bring a human so you don't have to play these pesky bots.";
+
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'pvp-share-btn';
-  button.textContent = 'Invite friends';
+  button.className = 'pvp-copy-btn';
+  button.textContent = 'Copy link';
+  let resetTimer;
   button.addEventListener('click', async () => {
-    const url = location.origin;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: 'PvPWordle', text: 'Race me at Wordle, live 1v1.', url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      button.textContent = 'Link copied';
-    } catch (err) {
-      if (err?.name !== 'AbortError') button.textContent = url; // no share or clipboard: show it
+      await navigator.clipboard.writeText(location.origin);
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = "Couldn't copy";
     }
+    button.classList.add('done');
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { button.textContent = 'Copy link'; button.classList.remove('done'); }, 1800);
   });
-  invite.append(button);
-  el.append(head, who, invite);
+
+  rest.append(head, line, button);
+  el.append(unmask, rest);
+  playUnmask({ tag, name, logo, rest }, disguise, botName || 'a bot');
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$*';
+const randomChar = () => SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+
+function letterSpans(text) {
+  return [...text].map((ch) => {
+    const span = document.createElement('span');
+    span.className = 'pvp-unmask-ch';
+    span.textContent = ch === ' ' ? '\u00A0' : ch;
+    return span;
+  });
+}
+
+function showUnmasked({ tag, name, logo, rest }, botName) {
+  tag.textContent = 'Was really';
+  name.textContent = botName;
+  name.classList.add('real');
+  logo.classList.add('shown');
+  rest.classList.add('shown');
+}
+
+// Glitch the disguise, blow its letters off the modal, then decode the real name.
+async function playUnmask(parts, disguise, botName) {
+  const { tag, name, logo, rest } = parts;
+  if (!disguise || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showUnmasked(parts, botName);
+    return;
+  }
+
+  const old = letterSpans(disguise);
+  name.replaceChildren(...old);
+  await wait(650);
+
+  // 1. glitch: jitter with a red/cyan split, like the disguise is failing
+  await name.animate([
+    { transform: 'none', textShadow: 'none' },
+    { transform: 'translateX(-3px) skewX(-8deg)', textShadow: '2px 0 #e5484d, -2px 0 #3ec6e0' },
+    { transform: 'translateX(3px)', textShadow: '-2px 0 #e5484d, 2px 0 #3ec6e0' },
+    { transform: 'translateX(-2px) skewX(6deg)', textShadow: '3px 0 #e5484d, -3px 0 #3ec6e0' },
+    { transform: 'translateX(1px)', textShadow: '-1px 0 #e5484d, 1px 0 #3ec6e0' },
+    { transform: 'none', textShadow: 'none' },
+  ], { duration: 380, easing: 'steps(5, end)' }).finished;
+
+  // 2. the letters fly off in every direction, out past the modal's edges
+  tag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  await Promise.all(old.map((span, i) => {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4; // mostly upward
+    const dist = 260 + Math.random() * 260;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    const spin = (Math.random() - 0.5) * 900;
+    return span.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: 'translateY(4px) scale(1.15)', opacity: 1, offset: 0.12 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(.5)`, opacity: 0 },
+    ], { duration: 750, delay: i * 30, easing: 'cubic-bezier(.45, 0, .8, .35)', fill: 'forwards' }).finished;
+  }));
+
+  // 3. the real name decodes in, left to right, out of scrambled characters
+  tag.textContent = 'Was really';
+  tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'forwards' });
+  const fresh = letterSpans(botName);
+  const pending = fresh.filter((span) => span.textContent !== '\u00A0');
+  pending.forEach((span) => { span.dataset.real = span.textContent; span.textContent = randomChar(); span.classList.add('scrambling'); });
+  name.replaceChildren(...fresh);
+  for (let tick = 0; pending.some((span) => span.classList.contains('scrambling')); tick++) {
+    pending.forEach((span, i) => {
+      if (!span.classList.contains('scrambling')) return;
+      if (tick >= 5 + i * 2) {
+        span.textContent = span.dataset.real;
+        span.classList.remove('scrambling');
+        span.animate([
+          { transform: 'translateY(-6px) scale(1.5)', color: '#8cc084' },
+          { transform: 'none' },
+        ], { duration: 260, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+      } else {
+        span.textContent = randomChar();
+      }
+    });
+    await wait(45);
+  }
+
+  // 4. it lands: a green flash on the name, the bot logo bounces in, the rest fades up
+  name.classList.add('real');
+  name.animate([
+    { textShadow: '0 0 14px rgba(140, 192, 132, .9)', transform: 'scale(1.08)' },
+    { textShadow: '0 0 0 rgba(140, 192, 132, 0)', transform: 'none' },
+  ], { duration: 600, easing: 'ease-out' });
+  logo.classList.add('shown');
+  logo.animate([
+    { transform: 'scale(0) rotate(-200deg)', opacity: 0 },
+    { transform: 'scale(1.3) rotate(15deg)', opacity: 1, offset: 0.7 },
+    { transform: 'none', opacity: 1 },
+  ], { duration: 500, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+  await wait(250);
+  rest.classList.add('shown');
 }
 
 function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_change, bot, bot_name }) {
@@ -1207,7 +1323,7 @@ function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_c
   if (bot) {
     const disguise = opponent_name || document.getElementById('opp-name').textContent.replace(/ · \d+$/, '');
     revealBot(disguise, bot_name);
-    renderBotNote(disguise, bot_name);
+    renderBotNote(disguise, bot_name, tone);
   }
   return modal.then(() => { window.location.href = '/'; });
 }

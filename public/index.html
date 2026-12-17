@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,7 @@
       --green:  #538d4e;
       --yellow: #b59f3b;
       --gray:   #3a3a3c;
-      --red:    #e63946; /* opponent arrow, as on the duel page */
+      --red:    #e63946;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -47,7 +48,7 @@
       font-size: 17px;
       color: #fff;
     }
-    /* PvPWordle: the PvP in Wordle colours (green P, yellow v, green P), Wordle in white */
+
     .brand .pvp-g { color: #538d4e; }
     .brand .pvp-y { color: #b59f3b; }
 
@@ -79,6 +80,7 @@
       margin: 0;
       text-align: center;
     }
+
     .welcome-title span { color: var(--green); }
 
     .play-btn {
@@ -96,14 +98,16 @@
       box-shadow: 0 4px 14px rgba(83, 141, 78, 0.3);
       transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
     }
+
     .play-btn:hover {
       background: #629e5c;
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(83, 141, 78, 0.4);
     }
+
     .play-btn:active { transform: translateY(0); }
 
-    /* Signed in, Quick duel becomes an outline pill under Play ranked */
+    /* Signed in: Quick duel becomes an outline pill */
     .play-btn.secondary {
       margin-top: -6px;
       background: none;
@@ -112,18 +116,43 @@
       padding: 12px 40px;
       font-size: 16px;
     }
-    .play-btn.secondary:hover { background: none; border-color: var(--green); box-shadow: none; }
-    .play-btn small { font-size: 13px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.85; }
 
-    /* Signed out: one line offering ranked */
-    .ranked-hint { margin: -4px 0 0; color: var(--muted); font-size: 14px; }
-    .ranked-hint button {
-      background: none; border: 0; padding: 0; color: var(--text); font: inherit;
-      text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    .play-btn.secondary:hover {
+      background: none;
+      border-color: var(--green);
+      box-shadow: none;
     }
+
+    /* Player counts: subtle supporting information */
+    .play-btn small,
+    .friends-btn small {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      opacity: 0.75;
+      margin-left: 5px;
+    }
+
+    .ranked-hint {
+      margin: -4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .ranked-hint button {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--text);
+      font: inherit;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
     .ranked-hint button:hover { color: var(--green); }
 
-    /* Play with friends: the same pill as Play, in Wordle yellow */
+    /* Play with friends */
     .friends-btn {
       margin-top: -6px;
       background: var(--yellow);
@@ -140,15 +169,22 @@
       box-shadow: 0 4px 14px rgba(181, 159, 59, 0.3);
       transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
     }
+
     .friends-btn:hover {
       background: #c4ad47;
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(181, 159, 59, 0.4);
     }
-    .friends-btn:active { transform: translateY(0); }
-    .friends-btn small { font-size: 13px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.85; }
 
-    /* ---------- Start screen: what the game is ---------- */
+    .friends-btn:active { transform: translateY(0); }
+
+    /* The play buttons share one width: the widest button's */
+    .play-actions {
+      display: grid;
+      gap: 22px;
+    }
+
+    /* Start screen */
     #start-screen { width: min(100%, 760px); gap: 0; }
 
     .hero {
@@ -159,20 +195,20 @@
       text-align: center;
     }
 
-    /* One shared board, as in the duel: your letters and colours, your green arrow
-       on the left, the opponent's red arrow on the right, and their guess flashing
-       across your board as colours only */
+    /* Duel demonstration */
     .duel-demo {
       display: grid;
       grid-template-columns: auto auto auto;
       align-items: center;
       column-gap: 14px;
     }
+
     .demo-side {
       position: relative;
       align-self: stretch;
       width: 34px;
     }
+
     .demo-side span {
       position: absolute;
       display: flex;
@@ -182,18 +218,23 @@
       font-family: monospace;
       font-size: 10px;
       letter-spacing: 0.12em;
-      text-transform: uppercase;
       transform: translateY(-50%);
     }
+
     .demo-side.you span { right: 0; flex-direction: row; }
     .demo-side.opp span { left: 0; flex-direction: row-reverse; }
-    /* arrow tips copied from the duel page's row arrows */
+
     .demo-side.you span::after {
-      content: ""; border: 6px solid transparent; border-right: 0;
+      content: "";
+      border: 6px solid transparent;
+      border-right: 0;
       border-left: 8px solid var(--green);
     }
+
     .demo-side.opp span::after {
-      content: ""; border: 6px solid transparent; border-left: 0;
+      content: "";
+      border: 6px solid transparent;
+      border-left: 0;
       border-right: 8px solid var(--red);
     }
 
@@ -204,6 +245,7 @@
       grid-auto-rows: var(--t);
       gap: 4px;
     }
+
     .demo-board i {
       position: relative;
       display: flex;
@@ -219,10 +261,11 @@
       animation: demoPop .3s cubic-bezier(.34, 1.56, .64, 1) both;
       animation-delay: calc(var(--n, 0) * 35ms);
     }
-    .demo-board i.g { background: var(--green);  border-color: var(--green); }
+
+    .demo-board i.g { background: var(--green); border-color: var(--green); }
     .demo-board i.y { background: var(--yellow); border-color: var(--yellow); }
-    .demo-board i.x { background: var(--gray);   border-color: var(--gray); }
-    /* the opponent's latest guess: colours flash in over an empty row, then fade */
+    .demo-board i.x { background: var(--gray); border-color: var(--gray); }
+
     .demo-board i[data-opp]::after {
       content: "";
       position: absolute;
@@ -232,23 +275,23 @@
       animation: oppFlash 4s ease-in-out infinite;
       animation-delay: calc(1.2s + var(--c) * 90ms);
     }
+
     .demo-board i[data-opp="g"]::after { background: var(--green); }
     .demo-board i[data-opp="y"]::after { background: var(--yellow); }
     .demo-board i[data-opp="x"]::after { background: var(--gray); }
+
     @keyframes oppFlash {
       0%, 100% { opacity: 0; transform: scaleY(.2); }
-      8%, 22%  { opacity: 1; transform: none; }
-      30%      { opacity: 0; transform: none; }
-    }
-    @keyframes demoPop {
-      from { opacity: 0; transform: scale(.5); }
-      to   { opacity: 1; transform: none; }
+      8%, 22% { opacity: 1; transform: none; }
+      30% { opacity: 0; transform: none; }
     }
 
-    /* ---------- Title lockup ----------
-       Line 1: PLAYER vs PLAYER, squeezed together and leaning in like a face-off
-       (yours green, theirs red, as the arrows on the board). They slide in from
-       either side and bump in the middle. Line 2: WORDLE as its own row of tiles. */
+    @keyframes demoPop {
+      from { opacity: 0; transform: scale(.5); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* Player vs Player title */
     .title {
       margin: 0;
       display: flex;
@@ -256,6 +299,7 @@
       align-items: center;
       gap: 16px;
     }
+
     .pvp {
       display: flex;
       align-items: center;
@@ -265,27 +309,30 @@
       letter-spacing: -0.035em;
       text-transform: lowercase;
     }
+
     .p1, .p2 { display: inline-block; }
+
     .p1 {
       color: var(--green);
       transform: rotate(-4deg);
-      margin-right: 0.1em; /* a little air so the badge doesn't hide the r */
+      margin-right: 0.1em;
       animation: faceOffLeft .55s cubic-bezier(.3, 1.6, .5, 1) both;
     }
+
     .p2 {
       color: var(--red);
       transform: rotate(4deg);
-      margin-left: 0.1em;  /* ...or the p */
+      margin-left: 0.1em;
       animation: faceOffRight .55s cubic-bezier(.3, 1.6, .5, 1) both;
     }
-    /* sits on top of both words; the ring in the page colour cuts them like a gap */
+
     .vs-badge {
       position: relative;
       z-index: 1;
       display: grid;
       place-items: center;
       flex: none;
-      width: 1.7em;  /* in the badge's own (smaller) font size: "vs" fits inside */
+      width: 1.7em;
       height: 1.7em;
       border-radius: 50%;
       background: var(--text);
@@ -298,22 +345,26 @@
       transform: rotate(-8deg);
       animation: vsPop .35s cubic-bezier(.34, 1.56, .64, 1) .42s both;
     }
+
     @keyframes faceOffLeft {
-      0%   { opacity: 0; transform: translateX(-60px) rotate(-12deg); }
-      70%  { opacity: 1; transform: translateX(6px) rotate(2deg); }   /* the bump */
+      0% { opacity: 0; transform: translateX(-60px) rotate(-12deg); }
+      70% { opacity: 1; transform: translateX(6px) rotate(2deg); }
       100% { transform: rotate(-4deg); }
     }
+
     @keyframes faceOffRight {
-      0%   { opacity: 0; transform: translateX(60px) rotate(12deg); }
-      70%  { opacity: 1; transform: translateX(-6px) rotate(-2deg); }
+      0% { opacity: 0; transform: translateX(60px) rotate(12deg); }
+      70% { opacity: 1; transform: translateX(-6px) rotate(-2deg); }
       100% { transform: rotate(4deg); }
     }
+
     @keyframes vsPop {
       from { opacity: 0; transform: scale(0) rotate(-90deg); }
-      to   { opacity: 1; transform: rotate(-8deg); }
+      to { opacity: 1; transform: rotate(-8deg); }
     }
 
     .word-tiles { display: flex; gap: 5px; }
+
     .word-tiles i {
       width: 32px;
       height: 32px;
@@ -328,12 +379,14 @@
       animation: tileFlipIn .45s ease both;
       animation-delay: calc(.7s + var(--n) * 90ms);
     }
+
     .word-tiles i.g { background: var(--green); }
     .word-tiles i.y { background: var(--yellow); }
     .word-tiles i.x { background: var(--gray); }
+
     @keyframes tileFlipIn {
       from { opacity: 0; transform: perspective(300px) rotateX(90deg); }
-      to   { opacity: 1; transform: none; }
+      to { opacity: 1; transform: none; }
     }
 
     .tagline {
@@ -355,6 +408,7 @@
       .p1, .p2, .vs-badge, .word-tiles i { animation: none; }
     }
 
+    /* Queue screen */
     .spinner {
       width: 36px;
       height: 36px;
@@ -363,6 +417,7 @@
       border-radius: 50%;
       animation: spin 0.85s linear infinite;
     }
+
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .queue-subtitle {
@@ -374,20 +429,17 @@
       letter-spacing: 0.06em;
     }
 
-    /* rotating quips while queued: a speech bubble that hugs the quip, its tail pointing
-       up at the title, centred under it. Each quip pops in straight (no tilt) and the
-       outline takes turns green and yellow (--accent). The box around it keeps a fixed
-       height, so the page doesn't move when a long quip follows a short one.
-       Words in caps (SHUSH, QUEUE) in green, like a solved tile. */
+    /* Queue quips */
     .queue-quip {
       --accent: var(--green);
       width: min(360px, 100%);
-      min-height: 112px;   /* a three-line quip on a narrow phone */
+      min-height: 112px;
       margin-top: 4px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
     }
+
     .quip-text {
       position: relative;
       box-sizing: border-box;
@@ -404,7 +456,8 @@
       text-wrap: balance;
       opacity: 0;
     }
-    .quip-text::before {   /* the tail: a square turned 45°, two borders showing */
+
+    .quip-text::before {
       content: '';
       position: absolute;
       top: -8px;
@@ -416,25 +469,40 @@
       border-top: 2px solid var(--accent);
       transform: translateX(-50%) rotate(45deg);
     }
-    .quip-text b { color: #6aaa64; font-weight: 700; letter-spacing: 0.03em; }
-    .queue-quip.show .quip-text    { animation: quipPop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
-    .queue-quip.leaving .quip-text { animation: quipOut .2s ease-in both; }
+
+    .quip-text b {
+      color: #6aaa64;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .queue-quip.show .quip-text {
+      animation: quipPop .45s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+
+    .queue-quip.leaving .quip-text {
+      animation: quipOut .2s ease-in both;
+    }
+
     @keyframes quipPop {
       from { opacity: 0; transform: scale(.85); }
-      to   { opacity: 1; transform: none; }
+      to { opacity: 1; transform: none; }
     }
+
     @keyframes quipOut {
       from { opacity: 1; transform: none; }
-      to   { opacity: 0; transform: scale(.92); }
+      to { opacity: 0; transform: scale(.92); }
     }
+
     @media (prefers-reduced-motion: reduce) {
-      .queue-quip.show .quip-text, .queue-quip.leaving .quip-text { animation: none; }
+      .queue-quip.show .quip-text,
+      .queue-quip.leaving .quip-text { animation: none; }
       .queue-quip.show .quip-text { opacity: 1; }
     }
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
@@ -450,21 +518,49 @@
       <section class="hero">
         <div class="duel-demo" aria-hidden="true">
           <div class="demo-side you"><span style="top:93px">You</span></div>
-          <div class="demo-board"><i class="x" style="--n:0">C</i><i class="y" style="--n:1">R</i><i class="x" style="--n:2">A</i><i class="x" style="--n:3">N</i><i class="g" style="--n:4">E</i><i class="g" style="--n:5">S</i><i class="x" style="--n:6">L</i><i class="g" style="--n:7">O</i><i class="y" style="--n:8">T</i><i class="x" style="--n:9">H</i><i data-opp="g" style="--n:10;--c:0"></i><i data-opp="x" style="--n:11;--c:1"></i><i data-opp="g" style="--n:12;--c:2"></i><i data-opp="g" style="--n:13;--c:3"></i><i data-opp="x" style="--n:14;--c:4"></i><i style="--n:15"></i><i style="--n:16"></i><i style="--n:17"></i><i style="--n:18"></i><i style="--n:19"></i><i style="--n:20"></i><i style="--n:21"></i><i style="--n:22"></i><i style="--n:23"></i><i style="--n:24"></i><i style="--n:25"></i><i style="--n:26"></i><i style="--n:27"></i><i style="--n:28"></i><i style="--n:29"></i></div>
+          <div class="demo-board">
+            <i class="x" style="--n:0">C</i><i class="y" style="--n:1">R</i><i class="x" style="--n:2">A</i><i class="x" style="--n:3">N</i><i class="g" style="--n:4">E</i>
+            <i class="g" style="--n:5">S</i><i class="x" style="--n:6">L</i><i class="g" style="--n:7">O</i><i class="y" style="--n:8">T</i><i class="x" style="--n:9">H</i>
+            <i data-opp="g" style="--n:10;--c:0"></i><i data-opp="x" style="--n:11;--c:1"></i><i data-opp="g" style="--n:12;--c:2"></i><i data-opp="g" style="--n:13;--c:3"></i><i data-opp="x" style="--n:14;--c:4"></i>
+            <i style="--n:15"></i><i style="--n:16"></i><i style="--n:17"></i><i style="--n:18"></i><i style="--n:19"></i>
+            <i style="--n:20"></i><i style="--n:21"></i><i style="--n:22"></i><i style="--n:23"></i><i style="--n:24"></i>
+            <i style="--n:25"></i><i style="--n:26"></i><i style="--n:27"></i><i style="--n:28"></i><i style="--n:29"></i>
+          </div>
           <div class="demo-side opp"><span style="top:131px">Opp</span></div>
         </div>
+
         <h1 class="title" aria-label="Player vs Player Wordle">
           <span class="pvp" aria-hidden="true">
             <span class="p1">player</span><span class="vs-badge">vs</span><span class="p2">player</span>
           </span>
-          <span class="word-tiles" aria-hidden="true"><i class="x" style="--n:0">W</i><i class="y" style="--n:1">O</i><i class="g" style="--n:2">R</i><i class="x" style="--n:3">D</i><i class="y" style="--n:4">L</i><i class="g" style="--n:5">E</i></span>
+          <span class="word-tiles" aria-hidden="true">
+            <i class="x" style="--n:0">W</i><i class="y" style="--n:1">O</i><i class="g" style="--n:2">R</i><i class="x" style="--n:3">D</i><i class="y" style="--n:4">L</i><i class="g" style="--n:5">E</i>
+          </span>
         </h1>
+
         <p class="tagline">Race a live opponent to the same word.</p>
-        <button class="play-btn" id="ranked-button" type="button" hidden>Play ranked <small id="ranked-rating"></small></button>
-        <button class="play-btn" id="play-button" type="button">Quick duel <small>· 1v1</small></button>
-        <button class="friends-btn" id="room-button" type="button">Play with friends <small>· 2–6</small></button>
-        <p class="ranked-hint" id="ranked-hint" hidden><button type="button" id="hint-signin">Sign in</button> to play ranked and climb the leaderboard.</p>
-        <p id="busy-note" role="status" hidden>You're already in a game in another tab. Check there.</p>
+
+        <div class="play-actions">
+          <button class="play-btn" id="ranked-button" type="button" hidden>
+            Play ranked <small id="ranked-rating"></small>
+          </button>
+
+          <button class="play-btn" id="play-button" type="button">
+            Quick duel <small>1v1</small>
+          </button>
+
+          <button class="friends-btn" id="room-button" type="button">
+            Play with friends <small>2–6</small>
+          </button>
+        </div>
+
+        <p class="ranked-hint" id="ranked-hint" hidden>
+          <button type="button" id="hint-signin">Sign in</button> to play ranked and climb the leaderboard.
+        </p>
+
+        <p id="busy-note" role="status" hidden>
+          You're already in a game in another tab. Check there.
+        </p>
       </section>
     </div>
 
@@ -484,13 +580,13 @@
 <script src="/matchSound.js"></script>
 <script src="/account.js"></script>
 <script>
-    let socket = io();
-    let queuing = false;
-    let matched = false; // leaving for /duel: the home socket closing then is expected
+  let socket = io();
+  let queuing = false;
+  let matched = false;
 
-    socket.on('connect', () => {
-      console.log('Connected:', socket.id);
-    });
+  socket.on('connect', () => {
+    console.log('Connected:', socket.id);
+  });
 
   function showScreen(id) {
     document.getElementById('start-screen').style.display = 'none';
@@ -498,15 +594,12 @@
     document.getElementById(id).style.display = 'flex';
   }
 
-  // One line under Play: why we're back on the start screen (or empty to hide it)
   function showNote(text) {
     let note = document.getElementById('busy-note');
     note.textContent = text;
     note.hidden = !text;
   }
 
-  // Quips under the spinner while we wait, a new one every few seconds.
-  // Never mention bots: whether the opponent was one stays secret until game over.
   const QUIPS = [
     "Eat your greens.",
     "Green tiles are better than yellow tiles.",
@@ -517,7 +610,6 @@
     "A gray tile means that letter isn't in the word.",
     "Yellow means right letter, wrong spot.",
     "Typing faster does not make wrong guesses right.",
-  
     "Your opponent sees your colours, never your letters.",
     "Winning increases your rating. Losing does the opposite.",
     "Eight minutes is plenty of time. Usually.",
@@ -525,7 +617,6 @@
     "Offer a draw. They might take it.",
     "Put the dictionary down.",
     "Invite a friend. Play someone you can beat.",
-
     "Patience is a virtue. Unfortunately.",
     "A five-letter word has exactly five letters.",
     "Not every word needs to start with S.",
@@ -538,7 +629,7 @@
     "Do not let the green tiles go to your head.",
     "Try to make your English teacher proud.",
   ];
-  // true ones, with a joke attached
+
   const WORD_FACTS = [
     "Grammarians have not yet agreed on the best five-letter word. We say SHUSH.",
     "FIRST has its letters in alphabetical order. Fitting.",
@@ -549,45 +640,53 @@
     "ADIEU and AUDIO pack four vowels each. Neither is the answer.",
     "KAYAK, LEVEL and RADAR read the same backwards.",
     "The dot on an i is called a tittle. You're welcome.",
-
   ];
+
   let quipTimer = null;
+
   function startQuips() {
     stopQuips();
+
     const el = document.getElementById('queue-quip');
     const text = el.querySelector('.quip-text');
     const order = [...QUIPS, ...WORD_FACTS].sort(() => Math.random() - 0.5);
     let i = 0;
+
     const next = () => {
       el.classList.remove('show');
       el.classList.add('leaving');
+
       setTimeout(() => {
-        if (!quipTimer) return; // stopped while fading out
-        // outline green, then yellow, then green...
+        if (!quipTimer) return;
+
         el.style.setProperty('--accent', i % 2 ? 'var(--yellow)' : 'var(--green)');
+
         const quip = order[i++ % order.length];
-        // words of two or more capitals (SHUSH, QUEUE) get the green treatment
+
         text.replaceChildren(...quip.split(/\b([A-Z]{2,})\b/).map((part, n) => {
           if (n % 2 === 0) return part;
+
           const b = document.createElement('b');
           b.textContent = part;
           return b;
         }));
+
         el.classList.remove('leaving');
-        void el.offsetWidth; // restart the pop animation
+        void el.offsetWidth;
         el.classList.add('show');
       }, 220);
     };
+
     quipTimer = setInterval(next, 3500);
     next();
   }
+
   function stopQuips() {
     clearInterval(quipTimer);
     quipTimer = null;
     document.getElementById('queue-quip').classList.remove('show', 'leaving');
   }
 
-  // Stop searching and go back to Play
   function leaveQueue(note) {
     stopQuips();
     queuing = false;
@@ -596,29 +695,27 @@
     showNote(note);
   }
 
-  // Both Play buttons: the queue screen, then the server pairs us.
-  // ranked: signed-in players only, paired by rating; the server answers through the ack.
   async function startQueue(ranked) {
     if (queuing) return;
-    // must happen inside the tap, before any await, or iOS keeps the sound locked
+
     matchSound.unlock();
-    // set before the await below (up to 300ms): a second tap in that window would
-    // otherwise queue a second player from this same tab
     queuing = true;
 
-    // Another tab is already queued or in a duel: don't start a second match
     if (await tabPresence.isOtherTabBusy()) {
       queuing = false;
       showNote("You're already in a game in another tab. Check there.");
       return;
     }
+
     showNote('');
 
     tabPresence.setBusy(true);
+
     let queueScreen = document.getElementById('queue-screen');
     queueScreen.querySelector('.queue-subtitle').textContent = ranked
       ? `Ranked · near ${account.state.user?.rating ?? ''}`
       : 'Searching for a worthy duel';
+
     showScreen('queue-screen');
     startQuips();
 
@@ -626,15 +723,19 @@
       socket.emit('matchmaking:anon:join');
       return;
     }
+
     socket.timeout(8000).emit('matchmaking:ranked:join', (err, res) => {
       if (!queuing) return;
       if (err) return leaveQueue("Couldn't reach the server. Try again.");
       if (res?.ok) return;
+
       const notes = {
         signed_out: 'Your sign-in expired. Sign in again to play ranked.',
         already_playing: "You're already in a ranked game or queue, maybe on another device.",
       };
+
       leaveQueue(notes[res?.reason] || 'Something went wrong. Try again.');
+
       if (res?.reason === 'signed_out') account.reload();
     });
   }
@@ -643,35 +744,42 @@
   document.getElementById('ranked-button').addEventListener('click', () => startQueue(true));
   document.getElementById('hint-signin').addEventListener('click', () => account.openSignIn());
 
-  // Signed in: Play ranked + Quick duel. Signed out: Quick duel, plus a sign-in line.
-  // The socket reconnects so the server sees the new session cookie.
   let lastAccountId;
+
   window.addEventListener('account:change', ({ detail }) => {
     const { user, auth } = detail;
     const playButton = document.getElementById('play-button');
+
     document.getElementById('ranked-button').hidden = !user;
     document.getElementById('ranked-rating').textContent = user ? `· ${user.rating}` : '';
+
     playButton.classList.toggle('secondary', !!user);
     document.getElementById('ranked-hint').hidden = !!user || !auth;
 
     const accountId = user?.id ?? null;
+
     if (lastAccountId !== undefined && accountId !== lastAccountId && !queuing) {
       socket.disconnect();
       socket.connect();
     }
+
     lastAccountId = accountId;
   });
 
-  // Make a room and go to it; the creator is its host. The link is shared from there.
   let creatingRoom = false;
+
   document.getElementById('room-button').addEventListener('click', async () => {
     if (queuing || creatingRoom) return;
+
     creatingRoom = true;
     showNote('');
+
     try {
       let res = await fetch('/api/rooms', { method: 'POST' });
       let data = await res.json().catch(() => ({}));
+
       if (!res.ok || !data.ok) throw new Error(data.msg || `HTTP ${res.status}`);
+
       window.location.href = `/room/${data.code}`;
     } catch (err) {
       console.error('Could not create a room:', err);
@@ -685,36 +793,40 @@
     if (queuing) leaveQueue("Couldn't reach the server. Try again.");
   });
 
-  // The server takes us out of the queue when this socket drops, so the search is over
   socket.on('disconnect', () => {
-    if (queuing && !matched) leaveQueue('Connection lost. Tap Quick duel or Play ranked to search again.');
+    if (queuing && !matched) {
+      leaveQueue('Connection lost. Tap Quick duel or Play ranked to search again.');
+    }
   });
 
   socket.on('matchmaking:anon:queued', (payload) => {
-    console.log("User has been succesfully added to anonymous matchmaking queue.")
+    console.log("User has been successfully added to anonymous matchmaking queue.");
     localStorage.setItem('user_id', payload.user_id);
   });
 
-  // Nobody was found within the server's queue time limit (2 minutes)
   socket.on('matchmaking:anon:expired', () => {
     if (queuing) leaveQueue('No opponent found. Try again.');
   });
 
-  // Match found: swords clash, then off to the duel (straight away if there's no sound)
-  // (after 10 s alone the opponent may be a bot: it stays secret until the game is over)
-  socket.on('matchmaking:anon:matched', ( room_id ) => {
+  socket.on('matchmaking:anon:matched', (room_id) => {
     if (matched) return;
+
     matched = true;
-    localStorage.setItem("room_id",room_id);
+    localStorage.setItem("room_id", room_id);
 
     let queueScreen = document.getElementById('queue-screen');
+
     queueScreen.querySelector('.welcome-title').innerHTML = 'Opponent <span>found</span>';
     queueScreen.querySelector('.queue-subtitle').textContent = 'To the duel';
     queueScreen.querySelector('.spinner').style.visibility = 'hidden';
+
     stopQuips();
 
     let soundMs = matchSound.play();
-    setTimeout(() => { window.location.href = `/duel/${room_id}`; }, soundMs);
+
+    setTimeout(() => {
+      window.location.href = `/duel/${room_id}`;
+    }, soundMs);
   });
 </script>
 </body>

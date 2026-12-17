@@ -67,6 +67,8 @@
 
     /* top bar, right: Offer draw + Resign, or the opponent's draw offer to answer */
     .game-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    /* nothing to resign, offer or berserk while still waiting for the opponent */
+    .game-actions:not(.live) { visibility: hidden; }
     .game-actions.offer-in #draw-btn,
     .game-actions.offer-in #resign-btn,
     .game-actions.offer-in #berserk-btn { display: none; }
@@ -98,10 +100,23 @@
     }
     .berserk-btn[hidden] { display: none; }
     .berserk-btn:hover:not(:disabled) { color: #fff; background: var(--berserk); border-color: var(--berserk); }
-    .berserk-btn svg { width: 13px; height: 13px; }
-    @media (max-width: 420px) {
-      .berserk-btn { padding: 5px 9px; }
-      .berserk-btn .label { display: none; }   /* just the bolt on small phones */
+    /* public/berserk.svg as a mask, so it takes the text colour */
+    .berserk-icon {
+      display: inline-block;
+      flex: none;
+      width: 14px; height: 14px;
+      background: currentColor;
+      -webkit-mask: url(/berserk.svg) center / contain no-repeat;
+      mask: url(/berserk.svg) center / contain no-repeat;
+    }
+    /* Phones: the top bar is narrow, so while Berserk is on offer (before your first
+       guess, when a draw offer makes little sense anyway) it takes Offer draw's place,
+       solid so it reads as the thing to tap. Bigger tap targets too. */
+    @media (max-width: 480px) {
+      .action-btn { padding: 7px 12px; }
+      .game-actions.berserk-open #draw-btn { display: none; }
+      .berserk-btn { color: #fff; background: var(--berserk); border-color: var(--berserk); }
+      .berserk-btn:active:not(:disabled) { transform: scale(.95); }
     }
     .draw-offer {
       display: flex;
@@ -343,7 +358,7 @@
       animation: badgeIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
     }
     .berserk-badge[hidden] { display: none; }
-    .berserk-badge svg { width: 10px; height: 10px; }
+    .berserk-badge .berserk-icon { width: 11px; height: 11px; }
     @keyframes badgeIn {
       from { opacity: 0; transform: scale(.5); }
       to   { opacity: 1; transform: none; }
@@ -619,7 +634,7 @@
         <button class="action-btn accept" id="draw-accept" type="button">Accept</button>
         <button class="action-btn" id="draw-decline" type="button">Decline</button>
       </div>
-      <button class="action-btn berserk-btn" id="berserk-btn" type="button" aria-label="Berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg><span class="label">Berserk</span></button>
+      <button class="action-btn berserk-btn" id="berserk-btn" type="button" hidden><span class="berserk-icon" aria-hidden="true"></span><span class="label">Berserk</span></button>
       <button class="action-btn" id="draw-btn" type="button" disabled>Offer draw</button>
       <button class="action-btn" id="resign-btn" type="button" disabled>Resign</button>
     </div>
@@ -634,7 +649,7 @@
 
       <div class="you-side">
         <aside class="player-card you" aria-label="You">
-          <span class="card-label">You <span class="berserk-badge" id="you-berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg>Berserk</span></span>
+          <span class="card-label">You <span class="berserk-badge" id="you-berserk" hidden><span class="berserk-icon" aria-hidden="true"></span>Berserk</span></span>
           <span class="card-name pending" id="you-name">&nbsp;</span>
         </aside>
       </div>
@@ -693,7 +708,7 @@
       </section>
 
       <aside class="player-card opp" aria-label="Opponent">
-        <span class="card-label">Opp <span class="berserk-badge" id="opp-berserk" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4.2L6.5 15 13 7H8.8z" fill="currentColor"/></svg>Berserk</span></span>
+        <span class="card-label">Opp <span class="berserk-badge" id="opp-berserk" hidden><span class="berserk-icon" aria-hidden="true"></span>Berserk</span></span>
         <span class="card-name pending" id="opp-name">&nbsp;</span>
       </aside>
       </div>
@@ -1267,6 +1282,7 @@ let resignArmed = null;    // timer while "Sure? Resign" is showing
 
 function setGameActionsEnabled(on) {
   actionsOn = on;
+  if (on) gameActions.classList.add('live'); // shown from the start; after the end they stay, disabled
   resignBtn.disabled = !on;
   refreshBerserkBtn();
   if (!on) { disarmResign(); hideDrawOffer(); }
@@ -1373,6 +1389,7 @@ const berserkBtn = document.getElementById('berserk-btn');
 function refreshBerserkBtn() {
   berserkBtn.hidden = !actionsOn || !gameStarted || gameOver || iBerserked || outOfTime
                       || currentRow > 0 || waitingForServer;
+  gameActions.classList.toggle('berserk-open', !berserkBtn.hidden); // phones: replaces Offer draw
 }
 
 // side: 'you' | 'opp'

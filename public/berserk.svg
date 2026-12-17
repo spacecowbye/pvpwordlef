@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Berserk: a horned war helmet. Used as a CSS mask (duel.html .berserk-icon),
+       so the page colours it; any opaque fill works here. -->
+  <path d="M6.4 11.8C3.2 10.9 1.5 7.7 2.2 3c1.2 2.9 3 4.6 5.8 5.3z"/>
+  <path d="M17.6 11.8c3.2-.9 4.9-4.1 4.2-8.8-1.2 2.9-3 4.6-5.8 5.3z"/>
+  <path d="M5.4 14.2a6.6 6.6 0 0 1 13.2 0z"/>
+  <rect x="4.3" y="15" width="15.4" height="2.7" rx="1.1"/>
+  <path d="M10.7 17.7h2.6l-.4 4.6h-1.8z"/>
+</svg>

@@ -65,6 +65,7 @@ export const registerSocketHandlers = (io) => {
                 const user_id_playerB = players[1];
                 const socketA = userService.getSocketForAnonymousPlayer(user_id_playerA);
                 const socketB = userService.getSocketForAnonymousPlayer(user_id_playerB);
+                // a bot match looks the same as a human one: the bot is revealed at game over
                 socketA?.emit("matchmaking:anon:matched",room_id);
                 socketB?.emit("matchmaking:anon:matched",room_id);
     })
@@ -104,8 +105,24 @@ export const registerSocketHandlers = (io) => {
             const outcome = winner_user_id === null ? "draw" : (winner_user_id === user_id ? "win" : "lose");
             const opponent_name = roomManager.getPlayerNames(payload.room_id, user_id)?.opponent ?? "Opponent";
             // ranked: the rating change follows as duel:ranked:rating once it's saved
-            const ranked = roomManager.roomIdToRoomMapping.get(payload.room_id)?.mode === "ranked";
-            socketPlayer.emit(`duel:anon:game_over`, { outcome, reason, answer, opponent_name, ranked });
+            const room = roomManager.roomIdToRoomMapping.get(payload.room_id);
+            const bot = !!room?.vsBot;
+            const ranked = room?.mode === "ranked" && !bot;
+            // bot: the reveal. Until now the bot looked like any other player
+            const bot_name = bot ? room.botName : null;
+            socketPlayer.emit(`duel:anon:game_over`, { outcome, reason, answer, opponent_name, ranked, bot, bot_name });
+        }
+    });
+
+    // draw offers: the opponent hears about a new offer; the offerer hears it was
+    // declined; both hear when it lapsed. An accepted offer ends the game (game_over).
+    gameManagerEvents.on(`duel:draw`,({ type, from, to }) => {
+        const socketOf = (id) => userService.userIdToSocketMap.get(id);
+        if(type === "offered") socketOf(to)?.emit(`duel:anon:draw_offered`);
+        if(type === "declined") socketOf(from)?.emit(`duel:anon:draw_declined`);
+        if(type === "expired"){
+            socketOf(from)?.emit(`duel:anon:draw_expired`);
+            socketOf(to)?.emit(`duel:anon:draw_expired`);
         }
     });
 
@@ -277,6 +294,30 @@ export const registerSocketHandlers = (io) => {
             const opponent = room?.players.find(p => p.user_id !== user_id);
             if(!opponent) return;
             userService.userIdToSocketMap.get(opponent.user_id)?.emit(`duel:anon:opp_emote`, { emote });
+        })
+
+        // Resign and draw offers. Like taunts, the player comes from socket.data (set on
+        // join), never from the payload. gameManager checks the game is still running.
+        const seatedPlayer = () => {
+            const { user_id, room_id } = socket.data;
+            if(!user_id || !room_id) return null;
+            if(userService.userIdToSocketMap.get(user_id) !== socket) return null; // stale socket
+            return { user_id, room_id };
+        };
+        socket.on("duel:anon:RESIGN",() => {
+            const seat = seatedPlayer();
+            if(seat) gameManager.resign(seat.room_id, seat.user_id);
+        })
+        // ack: { ok } or { ok : false, reason, retry_in_ms }
+        socket.on("duel:anon:DRAW_OFFER",(ack) => {
+            const reply = typeof ack === "function" ? ack : () => {};
+            const seat = seatedPlayer();
+            if(!seat) return reply({ ok : false, reason : "not_running" });
+            reply(gameManager.offerDraw(seat.room_id, seat.user_id));
+        })
+        socket.on("duel:anon:DRAW_RESPONSE",(payload) => {
+            const seat = seatedPlayer();
+            if(seat) gameManager.respondToDraw(seat.room_id, seat.user_id, payload?.accept === true);
         })
 
         socket.on("matchmaking:anon:join",async() => {

@@ -22,7 +22,7 @@ export const config = {
     // Email login codes go out through Resend. Unset: the code is written to the log
     // instead (dev only; in production the email option is hidden).
     RESEND_API_KEY : process.env.RESEND_API_KEY,
-    MAIL_FROM : process.env.MAIL_FROM || "pvpWordle <login@example.com>",
+    MAIL_FROM : process.env.MAIL_FROM || "PvPWordle <login@example.com>",
     // OAuth client id from Google Cloud ("Web application"). Unset: no Google button.
     GOOGLE_CLIENT_ID : process.env.GOOGLE_CLIENT_ID,
 }

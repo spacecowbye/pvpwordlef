@@ -63,7 +63,7 @@ export function loginCodeEmailHtml(code){
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Your pvpWordle code</title>
+<title>Your PvPWordle code</title>
 <style>
     :root { color-scheme: light dark; supported-color-schemes: light dark; }
     @media (prefers-color-scheme: dark) {${darkRules()}
@@ -78,7 +78,8 @@ export function loginCodeEmailHtml(code){
   <table role="presentation" class="e-card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${LIGHT.card}"
          style="max-width:440px;background:${LIGHT.card};border:1px solid ${LIGHT.border};border-radius:12px;">
     <tr><td align="center" style="padding:32px 20px 8px;">
-      <div class="e-muted" style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:3px;color:${LIGHT.muted};text-transform:uppercase;padding-bottom:10px;">pvp</div>
+      <!-- PvP as on the site's logo: green P, yellow v, green P -->
+      <div style="font-family:${FONT};font-size:16px;font-weight:700;letter-spacing:1px;padding-bottom:10px;"><span style="color:${GREEN};">P</span><span style="color:${YELLOW};">v</span><span style="color:${GREEN};">P</span></div>
       <div>${header}</div>
     </td></tr>
     <tr><td align="center" style="padding:28px 20px 0;">
@@ -100,5 +101,5 @@ export function loginCodeEmailHtml(code){
 }
 
 export function loginCodeEmailText(code){
-    return `Your pvpWordle sign-in code is ${code}\n\nIt works for 10 minutes. If you didn't ask for it, ignore this email: nobody can sign in without the code.`;
+    return `Your PvPWordle sign-in code is ${code}\n\nIt works for 10 minutes. If you didn't ask for it, ignore this email: nobody can sign in without the code.`;
 }

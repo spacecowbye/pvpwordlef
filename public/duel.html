@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>pvpWordle — Arena</title>
+  <title>PvPWordle — Arena</title>
   <style>
     :root {
       --bg:             #000;
@@ -64,14 +64,60 @@
       padding: 4px 2px;
     }
 
+    /* top bar, right: Offer draw + Resign, or the opponent's draw offer to answer */
+    .game-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .game-actions.offer-in #draw-btn,
+    .game-actions.offer-in #resign-btn { display: none; }
+    .action-btn {
+      padding: 5px 12px;
+      border: 1px solid #333;
+      border-radius: 999px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+    .action-btn:hover:not(:disabled) { color: var(--text); border-color: #555; }
+    .action-btn:disabled { opacity: 0.4; cursor: default; }
+    .action-btn.confirm,
+    .action-btn.confirm:hover { color: #fff; background: var(--opponent-color); border-color: var(--opponent-color); }
+    .draw-offer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 4px 3px 12px;
+      border: 1px solid var(--yellow);
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      animation: offerIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+    .draw-offer[hidden] { display: none; }
+    .draw-offer .action-btn { padding: 4px 10px; }
+    .draw-offer .accept,
+    .draw-offer .accept:hover { color: #fff; background: var(--green); border-color: var(--green); }
+    @keyframes offerIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to   { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .draw-offer { animation: none; } }
+
     .brand {
       font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
       font-weight: 700;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      font-size: 14px;
+      letter-spacing: 0.3px;
+      font-size: 17px;
+      color: #fff;
     }
-    .brand span { color: #fff; }
+    /* PvPWordle: the PvP in Wordle colours (green P, yellow v, green P), Wordle in white */
+    .brand .pvp-g { color: #538d4e; }
+    .brand .pvp-y { color: #b59f3b; }
 
     /* Taunts are the keyboard's top row (built from TAUNTS in the script below).
        Desktop: one row, phrases then emojis, shaped like keys.
@@ -247,6 +293,29 @@
       background: var(--accent);
     }
     .player-card.you .card-label { flex-direction: row-reverse; }
+    /* opponent is a bot (src/bot/): the label says so, in a small pill */
+    .card-label.bot {
+      color: var(--text);
+      font-family: monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    /* game over against a bot: the opponent card flips over to reveal it */
+    .player-card.opp.revealing { animation: botReveal .5s ease-in-out; }
+    @keyframes botReveal {
+      0%   { transform: rotateY(0); }
+      50%  { transform: rotateY(90deg); }
+      100% { transform: rotateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .player-card.opp.revealing { animation: none; }
+    }
+    .card-label.bot::after {            /* the bot logo, /bot.svg */
+      content: '';
+      width: 16px; height: 16px;
+      background: url(/bot.svg) center / contain no-repeat;
+    }
 
     .card-name {
       font-size: 15px;
@@ -496,7 +565,16 @@
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="brand">pvp<span>wordle</span></div>
+    <div class="brand"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</div>
+    <div class="game-actions" id="game-actions">
+      <div class="draw-offer" id="draw-offer" role="alert" hidden>
+        <span>Draw?</span>
+        <button class="action-btn accept" id="draw-accept" type="button">Accept</button>
+        <button class="action-btn" id="draw-decline" type="button">Decline</button>
+      </div>
+      <button class="action-btn" id="draw-btn" type="button" disabled>Offer draw</button>
+      <button class="action-btn" id="resign-btn" type="button" disabled>Resign</button>
+    </div>
   </header>
 
   <main class="main">
@@ -880,6 +958,25 @@ const ABANDON_LOSE_LINES = [
   'You lost your words, and the match. NAME says thanks.',
 ];
 
+// The opponent resigned (NAME), or we did
+const RESIGN_WIN_LINES = [
+  'NAME waved the white flag.',
+  'NAME threw in the towel.',
+  'NAME admitted defeat. Wise choice.',
+  'NAME saw your guesses and gave up.',
+];
+const RESIGN_LOSE_LINES = [
+  'You resigned. Live to guess another day.',
+  'White flag raised. NAME takes the win.',
+  'Sometimes walking away is the smartest guess.',
+];
+// Both agreed to a draw
+const DRAW_AGREED_LINES = [
+  'You shook hands on it.',
+  'Peace, for now.',
+  'Nobody wins, nobody loses, everybody typed.',
+];
+
 // Clock ran out with nobody solving it
 const TIMEOUT_LINES = [
   'Eight minutes, zero answers. Impressive in its own way.',
@@ -914,7 +1011,66 @@ window.addEventListener('duel:ranked:rating', (e) => {
 });
 
 // Final result from the server, shown after the last reveal has finished
-function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_change }) {
+// Bot games: the opponent looked human all game. Now the reveal: its card flips to its
+// real bot nickname with the bot logo, and the result says so (unrated) and asks the
+// player to invite friends instead.
+function revealBot(disguise, botName) {
+  const card = document.querySelector('.player-card.opp');
+  const label = card.querySelector('.card-label');
+  delete cardRatings['opp-name']; // the made-up ranked rating goes with the disguise
+  card.classList.add('revealing');
+  setTimeout(() => {
+    label.textContent = 'Bot';
+    label.classList.add('bot');
+    if (botName) { revealedBotName = botName; setName('opp-name', botName); }
+  }, 250); // halfway through the flip
+}
+
+function renderBotNote(disguise, botName) {
+  const el = document.querySelector('[data-modal-note]');
+  if (!el) return;
+  el.classList.add('share');
+  el.textContent = '';
+
+  const head = document.createElement('strong');
+  head.className = 'pvp-note-reveal';
+  const logo = document.createElement('img');
+  logo.src = '/bot.svg';
+  logo.alt = '';
+  logo.className = 'pvp-note-bot';
+  head.append(logo, 'Plot twist: that was a bot');
+
+  const who = document.createElement('span');
+  who.className = 'pvp-note-line';
+  who.textContent = botName && disguise
+    ? `"${disguise}" was really ${botName}, so this one's unrated.`
+    : "So this one's unrated.";
+
+  const invite = document.createElement('span');
+  invite.className = 'pvp-note-line';
+  invite.textContent = "Invite your friends so you don't have to play pesky bots. ";
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pvp-share-btn';
+  button.textContent = 'Invite friends';
+  button.addEventListener('click', async () => {
+    const url = location.origin;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'PvPWordle', text: 'Race me at Wordle, live 1v1.', url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      button.textContent = 'Link copied';
+    } catch (err) {
+      if (err?.name !== 'AbortError') button.textContent = url; // no share or clipboard: show it
+    }
+  });
+  invite.append(button);
+  el.append(head, who, invite);
+}
+
+function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_change, bot, bot_name }) {
   if (rating_change) ratingChange = rating_change; // a reconnect after it was saved
   gameOver = true;
   stopClock();
@@ -937,12 +1093,22 @@ function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_c
     results.win.message  = pickLine(ABANDON_WIN_LINES).replace('NAME', name);
     results.lose.message = pickLine(ABANDON_LOSE_LINES).replace('NAME', name);
   }
+  if (reason === 'resigned') {
+    const name = opponent_name || 'Your opponent';
+    results.win.message  = pickLine(RESIGN_WIN_LINES).replace('NAME', name);
+    results.lose.message = pickLine(RESIGN_LOSE_LINES).replace('NAME', name);
+  }
+  if (reason === 'draw_agreed') {
+    results.draw.message = pickLine(DRAW_AGREED_LINES);
+  }
   const tone = results[outcome] ? outcome : 'draw';
   const result = results[tone];
   setStatus(result.title);
 
-  const eyebrow = reason === 'timeout'   ? 'Time\'s up'
-                : reason === 'abandoned' ? (tone === 'win' ? 'Win by forfeit' : 'Forfeit')
+  const eyebrow = reason === 'timeout'     ? 'Time\'s up'
+                : reason === 'abandoned'   ? (tone === 'win' ? 'Win by forfeit' : 'Forfeit')
+                : reason === 'resigned'    ? (tone === 'win' ? 'Win by resignation' : 'Resigned')
+                : reason === 'draw_agreed' ? 'Draw agreed'
                 : 'Match over';
 
   const modal = showGameModal({
@@ -951,10 +1117,15 @@ function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_c
     title: result.title,
     answer,
     message: result.message,
-    note: ranked ? ' ' : undefined,
+    note: ranked || bot ? ' ' : undefined,
     buttonText: 'Back home',
   });
   if (ranked) renderRatingNote();
+  if (bot) {
+    const disguise = opponent_name || document.getElementById('opp-name').textContent.replace(/ · \d+$/, '');
+    revealBot(disguise, bot_name);
+    renderBotNote(disguise, bot_name);
+  }
   return modal.then(() => { window.location.href = '/'; });
 }
 
@@ -968,7 +1139,9 @@ window.addEventListener('duel:anon:game_over', (e) => {
 // ranked duels show each rating next to the name: { 'you-name': 812, 'opp-name': 790 }
 const cardRatings = {};
 
+let revealedBotName = null; // set at game over against a bot: no later update undoes it
 function setName(id, name) {
+  if (id === 'opp-name' && revealedBotName) name = revealedBotName;
   const el = document.getElementById(id);
   const rating = cardRatings[id];
   el.textContent = rating ? `${name} · ${rating}` : name;
@@ -1015,6 +1188,120 @@ TAUNTS.forEach(({ id, kind, text, label }) => {
 
 function setEmotesEnabled(on) {
   tauntPanel.querySelectorAll('.taunt-btn').forEach(b => { b.disabled = !on; });
+  setGameActionsEnabled(on); // resign and draw follow the same rule: only while the game is on
+}
+
+// ---------- Resign and draw offers ----------
+// Resign takes a second tap to confirm. A draw offer waits for the opponent's answer;
+// it lapses after 20 s, and each player can offer once every 30 s (the server enforces both).
+const gameActions = document.getElementById('game-actions');
+const resignBtn   = document.getElementById('resign-btn');
+const drawBtn     = document.getElementById('draw-btn');
+const drawOffer   = document.getElementById('draw-offer');
+const DRAW_OFFER_COOLDOWN_MS = 30_000; // DRAW_OFFER_COOLDOWN_MS in src/game/gameManager.js
+
+let actionsOn = false;
+let drawPending = false;   // our offer is waiting for an answer
+let drawReadyAt = 0;       // ms timestamp: no new offer before this
+let drawTimer = null;
+let resignArmed = null;    // timer while "Sure? Resign" is showing
+
+function setGameActionsEnabled(on) {
+  actionsOn = on;
+  resignBtn.disabled = !on;
+  if (!on) { disarmResign(); hideDrawOffer(); }
+  refreshDrawBtn();
+}
+
+function refreshDrawBtn() {
+  const wait = drawReadyAt - Date.now();
+  drawBtn.disabled = !actionsOn || drawPending || wait > 0;
+  drawBtn.textContent = drawPending ? 'Draw offered…' : 'Offer draw';
+  clearTimeout(drawTimer);
+  if (wait > 0 && !drawPending) drawTimer = setTimeout(refreshDrawBtn, wait + 50);
+}
+
+function disarmResign() {
+  clearTimeout(resignArmed);
+  resignArmed = null;
+  resignBtn.textContent = 'Resign';
+  resignBtn.classList.remove('confirm');
+}
+
+resignBtn.addEventListener('click', () => {
+  resignBtn.blur(); // so Enter typed next goes to the game, not this button
+  if (!actionsOn || gameOver) return;
+  if (!resignArmed) {
+    resignBtn.textContent = 'Sure? Resign';
+    resignBtn.classList.add('confirm');
+    resignArmed = setTimeout(disarmResign, 3000);
+    return;
+  }
+  disarmResign();
+  setGameActionsEnabled(false);
+  sendResign(); // game_over follows
+});
+
+drawBtn.addEventListener('click', () => {
+  drawBtn.blur();
+  if (drawBtn.disabled || gameOver) return;
+  drawPending = true;
+  drawReadyAt = Date.now() + DRAW_OFFER_COOLDOWN_MS;
+  refreshDrawBtn();
+  sendDrawOffer((res) => {
+    if (res?.ok) return; // now we wait: declined / expired / game_over
+    drawPending = false;
+    drawReadyAt = res?.reason === 'cooldown' ? Date.now() + (res.retry_in_ms || 0) : 0;
+    refreshDrawBtn();
+    if (res?.reason === 'no_reply') showToast("Couldn't reach the server", 2000);
+  });
+});
+
+function oppDisplayName() {
+  return document.getElementById('opp-name').textContent.replace(/ · \d+$/, '').trim() || 'Your opponent';
+}
+function showDrawOffer() {
+  disarmResign();
+  drawOffer.hidden = false;
+  gameActions.classList.add('offer-in');
+}
+function hideDrawOffer() {
+  drawOffer.hidden = true;
+  gameActions.classList.remove('offer-in');
+}
+document.getElementById('draw-accept').addEventListener('click', () => {
+  hideDrawOffer();
+  sendDrawResponse(true); // game_over follows
+});
+document.getElementById('draw-decline').addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  hideDrawOffer();
+  sendDrawResponse(false);
+});
+
+window.addEventListener('duel:anon:draw_offered', () => {
+  if (gameOver) return;
+  showDrawOffer();
+  showToast(`${oppDisplayName()} offers a draw`, 2000);
+});
+window.addEventListener('duel:anon:draw_declined', () => {
+  drawPending = false;
+  refreshDrawBtn();
+  if (!gameOver) showToast('Draw declined. Play on!', 1800);
+});
+window.addEventListener('duel:anon:draw_expired', () => {
+  const ours = drawPending;
+  drawPending = false;
+  refreshDrawBtn();
+  hideDrawOffer();
+  if (!gameOver) showToast(ours ? 'No answer to your draw offer' : 'Draw offer expired', 1800);
+});
+
+// after a reload or reconnect: a pending offer either way, from the snapshot
+function restoreDrawOffer(state) {
+  drawPending = state === 'from_you';
+  if (state === 'to_you') showDrawOffer(); else hideDrawOffer();
+  refreshDrawBtn();
 }
 
 function popEmote(cardSelector, id) {
@@ -1153,7 +1440,10 @@ window.addEventListener('duel:anon:RESUME', (e) => {
   queueAnimation(async () => {
     restoreFromSnapshot(e.detail);
     gameStarted = true;
-    if (!gameOver) setEmotesEnabled(true);
+    if (!gameOver) {
+      setEmotesEnabled(true);
+      restoreDrawOffer(e.detail?.draw_offer);
+    }
     showToast('Back in the game', 1500);
   }).finally(() => { resumePending = false; });
 });

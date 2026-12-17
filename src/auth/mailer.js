@@ -25,7 +25,7 @@ export async function sendLoginCode(email, code){
         body : JSON.stringify({
             from : config.MAIL_FROM,
             to : [email],
-            subject : `${code} is your pvpWordle code`,
+            subject : `${code} is your PvPWordle code`,
             text : loginCodeEmailText(code),
             html : loginCodeEmailHtml(code),
         }),

@@ -34,7 +34,9 @@ class RoomManager{
         return this.userIdToRoomMapping.get(client_user_id) === client_room_id ;
     }
     // mode "ranked": both players are signed in (their account usernames are unique)
-    createRoom(playerA,playerB,mode = "casual"){
+    // vsBot: playerB is a bot (src/bot/botPlayer.js). It plays under a human-style name;
+    // botName is its real bot nickname, revealed only once the game is over.
+    createRoom(playerA,playerB,mode = "casual",{ vsBot = false, botName = null } = {}){
         //creats room object on index page
         logger.info(playerA);
 
@@ -50,6 +52,8 @@ class RoomManager{
 
         const room_id = this.generateUniqueRoomId();
         const room = new Room(room_id,players,mode);
+        room.vsBot = vsBot;
+        room.botName = botName;
 
         // set room manager maps here
         this.roomIdToRoomMapping.set(room_id,room);
@@ -66,7 +70,7 @@ class RoomManager{
         const players = [room.expectedPlayers[0].user_id , room.expectedPlayers[1].user_id];
         return {
             room_id,
-            players
+            players,
         }
     }
     //todo move this function into room object
@@ -109,7 +113,9 @@ class RoomManager{
             you : me?.username ?? "You",
             opponent : them?.username ?? "Opponent",
         };
-        // ranked: both ratings as they were when the game was made
+        // ranked: both ratings as they were when the game was made. A bot opponent
+        // shows a made-up rating near the player's, so nothing gives it away mid-game
+        // (the game is still unrated; game_over reveals the bot).
         if(room.mode === "ranked"){
             names.ranked = true;
             names.you_rating = me?.rating ?? null;
@@ -271,7 +277,7 @@ class RoomManager{
         const verified_room_id = room.room_id ; 
         const verifiedAnonymousUser = userService.verifyUser(user_id);
         if(!verifiedAnonymousUser){
-            logger.warn(`No pvpWordle for you`);
+            logger.warn(`No PvPWordle for you`);
             //#TODO handle this return
         }
 

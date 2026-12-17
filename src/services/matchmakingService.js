@@ -5,6 +5,7 @@ import { getStringForRedis,getObjectFromRedisString } from "../utils/redisUtils.
 import userService from "./userService.js";
 import roomManager from "../game/roomManager.js";
 import { pairByRating } from "../ranked/pairing.js";
+import { createBotMatch, BOT_FILL_MS } from "../bot/botPlayer.js";
 
 const filename = import.meta.url;
 const logger = new Logger(filename);
@@ -180,6 +181,19 @@ const runRankedMatchmaking = async() => {
     }
 }
 
+// Anyone still waiting after BOT_FILL_MS (no human came) gets a bot instead.
+// Runs after the human pairing, so two waiting humans always meet each other first.
+const fillWithBots = async( queueKey, mode ) => {
+    const waiting = await redis.zrangebyscore(queueKey, "-inf", Date.now() - BOT_FILL_MS);
+    for(const raw of waiting){
+        // zrem result: only one pass may take them out (they might also be leaving)
+        if(!(await redis.zrem(queueKey, raw))) continue;
+        const room = createBotMatch(getObjectFromRedisString(raw), mode);
+        if(!room) continue;
+        matchmakingEvents.emit("matchmaking:anon:match_found", roomManager.getRoomPayloadForClient(room));
+    }
+}
+
 export const clearMatchmakingQueues = async() => {
         logger.info(`Removing queued players on server start`);
         const removed = await redis.del(ANONYMOUS_MATCHMAKING_QUEUE_KEY, RANKED_MATCHMAKING_QUEUE_KEY);
@@ -195,6 +209,8 @@ setInterval(async() => {
    try{
        await runAnonymousMatchmaking();
        await runRankedMatchmaking();
+       await fillWithBots(ANONYMOUS_MATCHMAKING_QUEUE_KEY, "casual");
+       await fillWithBots(RANKED_MATCHMAKING_QUEUE_KEY, "ranked");
    }catch(err){
        logger.error(`Matchmaking pass failed: ${err.stack || err}`);
    }finally{

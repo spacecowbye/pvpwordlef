@@ -177,6 +177,22 @@ socket.on("duel:anon:BEGIN_GAME",(payload) => {
 })
 // ---------- Emotes ----------
 // The server knows who we are from the joined socket, so only the emote id goes out
+// Resign and draw offers (duel.html's top bar). The server knows who we are from the join.
+function sendResign(){
+  socket.emit(`duel:anon:RESIGN`);
+}
+// done({ ok }) or done({ ok : false, reason : "not_running" | "pending" | "cooldown" | "no_reply", retry_in_ms })
+function sendDrawOffer(done){
+  socket.timeout(5000).emit(`duel:anon:DRAW_OFFER`, (err, res) => done(err ? { ok : false, reason : "no_reply" } : res));
+}
+function sendDrawResponse(accept){
+  socket.emit(`duel:anon:DRAW_RESPONSE`, { accept });
+}
+// the opponent offered a draw / declined ours / an offer lapsed unanswered
+["duel:anon:draw_offered", "duel:anon:draw_declined", "duel:anon:draw_expired"].forEach(event => {
+  socket.on(event, () => window.dispatchEvent(new CustomEvent(event)));
+});
+
 function sendEmoteToServer(emote){
   socket.emit(`duel:anon:EMOTE`, { emote });
 }

@@ -9,6 +9,9 @@ export const gameManagerEvents = new EventEmitter();
 
 // Both players share one match clock. When it runs out and nobody has solved it, it's a draw.
 export const GAME_DURATION_MS = 8 * 60_000;
+// A draw offer stands this long, then lapses. Each player can offer once per cooldown.
+export const DRAW_OFFER_MS = 20_000;
+export const DRAW_OFFER_COOLDOWN_MS = 30_000;
 const filename = import.meta.url;
 const logger = new Logger(filename);
 
@@ -110,6 +113,8 @@ class GameManager{
     finishGame(gameState, winner_user_id, reason){
         clearTimeout(gameState.clockTimer);
         gameState.clockTimer = null;
+        clearTimeout(gameState.drawOffer?.timer);
+        gameState.drawOffer = null;
         gameState.room_status = gameState.possbile_status.FINISHED;
         gameState.winner_user_id = winner_user_id;
         gameState.end_reason = reason;
@@ -158,7 +163,9 @@ class GameManager{
             outcome : winner === null ? "draw" : (winner === user_id ? "win" : "lose"),
             reason : gameState.end_reason,
             answer : gameState.WORDLE_ANSWER,
-            ranked : gameState.mode === "ranked",
+            ranked : gameState.mode === "ranked" && !gameState.vsBot,
+            bot : gameState.vsBot,
+            bot_name : gameState.vsBot ? gameState.botName : null, // the reveal
             // null until the result is saved (a moment after the game ends)
             rating_change : gameState.ratingChanges?.[user_id] ?? null,
         };
@@ -175,6 +182,7 @@ class GameManager{
     //   you      : { name, attemptCount, rows : [[{ letter, status } x5], ...] },
     //   opponent : { name, attemptCount },  // their colours are a one-off animation; only
     //                                       // the count (their arrow) stays on screen
+    //   draw_offer : null | "from_you" | "to_you"                         // a pending draw offer
     //   result   : null | { outcome, reason, answer }                       // answer only once finished
     // }
     getSnapshotFor(room_id, user_id){
@@ -203,8 +211,79 @@ class GameManager{
                 name : opponent.username,
                 attemptCount : opponent.attempts.length,
             },
+            // a draw offer still waiting for an answer: "from_you" | "to_you" | null
+            draw_offer : !gameState.drawOffer ? null : (gameState.drawOffer.from === user_id ? "from_you" : "to_you"),
             result : this.getResultFor(room_id, user_id),
         };
+    }
+
+    // A running game, or null if there is none or it's over
+    getRunningGame(room_id){
+        const gameState = this.roomIdToGameStateMap.get(room_id);
+        if(!gameState || gameState.room_status === gameState.possbile_status.FINISHED) return null;
+        return gameState;
+    }
+
+    // The player gives up: the other player wins. Rated like any loss in ranked.
+    resign(room_id, user_id){
+        const gameState = this.getRunningGame(room_id);
+        if(!gameState || !gameState.players.some(p => p.user_id === user_id)) return false;
+        const opponent = gameState.players.find(p => p.user_id !== user_id);
+        logger.info(`${user_id} resigned in room ${room_id}`);
+        this.finishGame(gameState, opponent ? opponent.user_id : null, "resigned");
+        return true;
+    }
+
+    // Draw offers. The other player accepts or declines; unanswered, it lapses after
+    // DRAW_OFFER_MS. Offering while the opponent's own offer is pending accepts it.
+    // Tells players through gameManagerEvents "duel:draw" { room_id, type, from, to }
+    // with type "offered" | "declined" | "expired" (socketConnections passes it on).
+    // Returns { ok : true } or { ok : false, reason : "not_running" | "pending" | "cooldown", retry_in_ms }.
+    offerDraw(room_id, user_id){
+        const gameState = this.getRunningGame(room_id);
+        const opponent = gameState?.players.find(p => p.user_id !== user_id);
+        if(!gameState || !opponent || !gameState.players.some(p => p.user_id === user_id)){
+            return { ok : false, reason : "not_running" };
+        }
+        const pending = gameState.drawOffer;
+        if(pending?.from === opponent.user_id){
+            this.respondToDraw(room_id, user_id, true); // both want a draw
+            return { ok : true };
+        }
+        if(pending) return { ok : false, reason : "pending" };
+
+        const since = Date.now() - (gameState.lastDrawOfferAt[user_id] ?? 0);
+        if(since < DRAW_OFFER_COOLDOWN_MS){
+            return { ok : false, reason : "cooldown", retry_in_ms : DRAW_OFFER_COOLDOWN_MS - since };
+        }
+        gameState.lastDrawOfferAt[user_id] = Date.now();
+        gameState.drawOffer = {
+            from : user_id,
+            timer : setTimeout(() => {
+                if(gameState.drawOffer?.from !== user_id) return;
+                gameState.drawOffer = null;
+                gameManagerEvents.emit(`duel:draw`, { room_id, type : "expired", from : user_id, to : opponent.user_id });
+            }, DRAW_OFFER_MS),
+        };
+        logger.info(`${user_id} offered a draw in room ${room_id}`);
+        gameManagerEvents.emit(`duel:draw`, { room_id, type : "offered", from : user_id, to : opponent.user_id });
+        return { ok : true };
+    }
+
+    // The player the offer was made to answers it. Returns false if there's nothing to answer.
+    respondToDraw(room_id, user_id, accept){
+        const gameState = this.getRunningGame(room_id);
+        const offer = gameState?.drawOffer;
+        if(!offer || offer.from === user_id || !gameState.players.some(p => p.user_id === user_id)) return false;
+        clearTimeout(offer.timer);
+        gameState.drawOffer = null;
+        if(accept){
+            logger.info(`Draw agreed in room ${room_id}`);
+            this.finishGame(gameState, null, "draw_agreed");
+        }else{
+            gameManagerEvents.emit(`duel:draw`, { room_id, type : "declined", from : offer.from, to : user_id });
+        }
+        return true;
     }
 
     // A player left mid-game: the other player wins by forfeit.
@@ -227,6 +306,8 @@ class GameManager{
         this.roomIdToGameStateMap.set(Room.room_id,gameState);
         gameState.ends_at = Date.now() + GAME_DURATION_MS;
         gameState.clockTimer = setTimeout(() => this.endGameByTimeout(Room.room_id), GAME_DURATION_MS);
+        // a bot in this room starts guessing now (src/bot/botPlayer.js)
+        gameManagerEvents.emit(`duel:game_started`, { room_id : Room.room_id });
     }
     processEvent(room_id,user_id,attemptedGuess){
         // all 3 arguements have been verified before reaching this state

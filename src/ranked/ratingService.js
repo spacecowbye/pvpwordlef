@@ -5,8 +5,11 @@
 //   both out of guesses     -> draw
 //   clock ran out           -> draw
 //   left mid-game (20 s)    -> loss for the one who left
+//   resigned                -> loss for the one who resigned
+//   draw offered + accepted -> draw
 //   game never started      -> void, no rating change (no-show, or left before the start).
 //                              Those never reach finishGame, so they never get here.
+//   against a bot           -> unrated (src/bot/), even when it came from the ranked queue
 import { Logger } from "../utils/logger.js";
 import gameManager, { gameManagerEvents } from "../game/gameManager.js";
 import roomManager from "../game/roomManager.js";
@@ -64,7 +67,7 @@ const SCORE = { win : 1, draw : 0.5, loss : 0 };
 async function applyRankedResult({ room_id, winner_user_id, reason }){
     const room = roomManager.roomIdToRoomMapping.get(room_id);
     const game = gameManager.roomIdToGameStateMap.get(room_id);
-    if(!room || !game || room.mode !== "ranked" || game.ratingRecorded) return;
+    if(!room || !game || room.mode !== "ranked" || room.vsBot || game.ratingRecorded) return;
     game.ratingRecorded = true;
 
     const players = game.players;

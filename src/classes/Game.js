@@ -27,11 +27,17 @@ export class Game{
         // Set together with room_status = FINISHED, by gameManager.finishGame
         this.winner_user_id = null; // null on a draw
         this.end_reason = null;     // "solved" | "out_of_attempts" | "abandoned" | "timeout"
+                                    // | "resigned" | "draw_agreed"
+        // A pending draw offer: { from : user_id, timer }, or null (gameManager.offerDraw)
+        this.drawOffer = null;
+        this.lastDrawOfferAt = {};  // user_id -> ms, for the cooldown between offers
         // Shared match clock, set by gameManager.startGame
         this.ends_at = null;        // ms timestamp (server clock)
         this.clockTimer = null;
         this.room_id = Room.room_id;
         this.mode = Room.mode;            // "casual" | "ranked"
+        this.vsBot = !!Room.vsBot;        // bot games are never rated
+        this.botName = Room.botName ?? null; // the bot's real nickname, revealed at the end
         this.ratingChanges = null;        // ranked only, once saved: { [user_id]: { before, after, delta } }
         this.players = Room.players;
         this.WORDLE_ANSWER = getRandomWordforWordle();

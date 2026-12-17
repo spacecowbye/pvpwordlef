@@ -1,8 +1,8 @@
-# pvpWordle
+# PvPWordle
 
 Real-time head-to-head Wordle. Two anonymous players are matched from the home page, land in a duel room at `/duel/:room_id`, and race to solve the same hidden word. Each player sees the opponent's progress as colours only, never the opponent's letters.
 
-**Status:** work in progress. Duels run end to end (matchmaking, joining, guessing, animations). A game ends when someone solves the word (the first solver wins), both players run out of attempts (a draw), or a player's duel tab disconnects and doesn't come back within 20 seconds (the other player wins by forfeit). Reloading or reopening the duel link within those 20 seconds resumes the game. Not yet done: match timer. See `todo.md` and `notes_to_self/plans.md`.
+**Status:** work in progress. Duels run end to end (matchmaking, joining, guessing, animations). A game ends when someone solves the word (the first solver wins), both players run out of attempts (a draw), a player's duel tab disconnects and doesn't come back within 20 seconds (the other player wins by forfeit), a player resigns (the other wins), or both agree to a draw. **Resign** (tap twice to confirm) and **Offer draw** sit in the duel page's top bar. A draw offer lapses after 20 seconds unanswered; each player can offer once every 30 seconds, and offering while the opponent's offer is pending accepts it. Bots answer draw offers too: usually yes when their own game is going badly, rarely when they're close. Reloading or reopening the duel link within those 20 seconds resumes the game. Not yet done: match timer. See `todo.md` and `notes_to_self/plans.md`.
 
 ## Stack
 
@@ -91,7 +91,7 @@ Guests can play everything, unrated, and only ever meet other guests. Signing in
 
 - **Sign in** (top right on the home page): "Continue with Google", or an email address and the 6-digit code mailed to it. No passwords and no username step. A new account gets a unique funny name, changeable from the name menu. Google and email sign-in with the same address are the same account.
 - **Play ranked** (signed in only) uses its own queue, `matchmaking:ranked:join`, and pairs the closest ratings. Each player accepts opponents within ±100 at first, widening by 50 every 10 s. One ranked game or queue entry per account at a time.
-- **Elo:** everyone starts at 800. K is 40 for the first 20 ranked games, then 20. Solving first is a win, both out of guesses or the clock running out is a draw, and leaving mid-game is a loss. Games that never started (no-show, or left before the start) don't count. The result dialog shows the change, e.g. "Rating 816 (+16)".
+- **Elo:** everyone starts at 800. K is 40 for the first 20 ranked games, then 20. Solving first is a win; both out of guesses, the clock running out or an agreed draw is a draw; resigning or leaving mid-game is a loss. Games that never started (no-show, or left before the start) don't count. The result dialog shows the change, e.g. "Rating 816 (+16)".
 - **Leaderboard:** the top 100 players with at least 5 ranked games.
 
 Code: `src/routes/auth.routes.js` (API, listed at the top), `src/auth/` (sessions, codes, mail, Google token check), `src/db/` (pool, migrations, queries), `src/ranked/` (Elo, pairing, saving results), `public/account.js` (top bar + sign-in dialog), `public/leaderboard.html`. Tests: `npm test`.
@@ -99,6 +99,15 @@ Code: `src/routes/auth.routes.js` (API, listed at the top), `src/auth/` (session
 Setting up the outside services (values go in `.env`, see `.env.sample`):
 - **Google:** Google Cloud Console → APIs & Services → Credentials → OAuth client ID, type "Web application". Authorized JavaScript origins: your `https://` domain and `http://localhost:7001`. Copy the client ID into `GOOGLE_CLIENT_ID`; the client secret isn't needed.
 - **Resend (email codes):** verify your sending domain (add its DNS records in Cloudflare), create an API key for `RESEND_API_KEY`, and set `MAIL_FROM` to an address on that domain. Until then, production shows only the Google button.
+
+## Bots (while the site is quiet)
+
+Anyone still waiting in either queue after 10 seconds gets a bot instead (`src/bot/`). Two waiting humans are always paired with each other first.
+
+- The bot is an ordinary duel player with a fake socket, so the clock, results, forfeits and taunts work unchanged. **It stays undercover until the game ends:** the queue screen says "Opponent found", it plays under a normal random name, and in ranked it shows a made-up rating within 40 of yours. At game over its card flips to its real nickname ("Ctrl+Alt+Defeat", "Toaster With Opinions", "Captain Autocorrect"; list in `src/utils/usernameUtils.js`) labelled **Bot** with the bot logo (`public/bot.svg`, a robot whose eyes are a green and a yellow tile). The server keeps the real name back until `game_over` (`bot`, `bot_name`).
+- It guesses like a solver that sometimes slips: it keeps the answer words that fit its colours, and with probability `1 − skill` plays a sloppy guess. It thinks about 12–55 s per guess and sometimes taunts back.
+- Strength: Quick duel uses skill 0.5, which solves 94% of words in 4.0 guesses on average, about a typical player. Ranked scales with the player's rating (`skillForRating`: 0.5 at 800, from 0.15 to 0.9).
+- Bot games are **never rated**, even from the ranked queue. The result dialog says "Plot twist: that was a bot", that it was unrated, and "Invite your friends so you don't have to play pesky bots" with an **Invite friends** button (share sheet on phones, copies the link elsewhere).
 
 ## Rooms with friends (2–6 players)
 

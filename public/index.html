@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>pvpWordle — Home</title>
+  <title>PvPWordle — Home</title>
   <style>
     :root {
       --bg:     #000;
@@ -43,11 +43,13 @@
     .brand {
       font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
       font-weight: 700;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      font-size: 14px;
+      letter-spacing: 0.3px;
+      font-size: 17px;
+      color: #fff;
     }
-    .brand span { color: #fff; }
+    /* PvPWordle: the PvP in Wordle colours (green P, yellow v, green P), Wordle in white */
+    .brand .pvp-g { color: #538d4e; }
+    .brand .pvp-y { color: #b59f3b; }
 
     .main {
       flex: 1;
@@ -372,6 +374,64 @@
       letter-spacing: 0.06em;
     }
 
+    /* rotating quips while queued: a speech bubble that hugs the quip, its tail pointing
+       up at the title, centred under it. Each quip pops in straight (no tilt) and the
+       outline takes turns green and yellow (--accent). The box around it keeps a fixed
+       height, so the page doesn't move when a long quip follows a short one.
+       Words in caps (SHUSH, QUEUE) in green, like a solved tile. */
+    .queue-quip {
+      --accent: var(--green);
+      width: min(360px, 100%);
+      min-height: 112px;   /* a three-line quip on a narrow phone */
+      margin-top: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .quip-text {
+      position: relative;
+      box-sizing: border-box;
+      max-width: 100%;
+      margin: 10px 0 0;
+      padding: 11px 18px;
+      border: 2px solid var(--accent);
+      border-radius: 18px;
+      background: #0e0e0e;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.45;
+      text-align: center;
+      text-wrap: balance;
+      opacity: 0;
+    }
+    .quip-text::before {   /* the tail: a square turned 45°, two borders showing */
+      content: '';
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 13px;
+      height: 13px;
+      background: #0e0e0e;
+      border-left: 2px solid var(--accent);
+      border-top: 2px solid var(--accent);
+      transform: translateX(-50%) rotate(45deg);
+    }
+    .quip-text b { color: #6aaa64; font-weight: 700; letter-spacing: 0.03em; }
+    .queue-quip.show .quip-text    { animation: quipPop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+    .queue-quip.leaving .quip-text { animation: quipOut .2s ease-in both; }
+    @keyframes quipPop {
+      from { opacity: 0; transform: scale(.85); }
+      to   { opacity: 1; transform: none; }
+    }
+    @keyframes quipOut {
+      from { opacity: 1; transform: none; }
+      to   { opacity: 0; transform: scale(.92); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .queue-quip.show .quip-text, .queue-quip.leaving .quip-text { animation: none; }
+      .queue-quip.show .quip-text { opacity: 1; }
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -381,7 +441,7 @@
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="brand">pvp<span>wordle</span></div>
+    <div class="brand"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</div>
     <div id="account-slot"></div>
   </header>
 
@@ -412,6 +472,9 @@
       <div class="spinner" aria-hidden="true"></div>
       <h1 class="welcome-title">Finding an opponent<span>...</span></h1>
       <p class="queue-subtitle">Searching for a worthy duel</p>
+      <div class="queue-quip" id="queue-quip" aria-hidden="true">
+        <p class="quip-text"></p>
+      </div>
     </div>
   </main>
 </div>
@@ -442,8 +505,91 @@
     note.hidden = !text;
   }
 
+  // Quips under the spinner while we wait, a new one every few seconds.
+  // Never mention bots: whether the opponent was one stays secret until game over.
+  const QUIPS = [
+    "Eat your greens.",
+    "Green tiles are better than yellow tiles.",
+    "Guessing the right word wins the game.",
+    "QUEUE is spelled with four silent letters.",
+    "Y is sometimes a vowel. Plan accordingly.",
+    "Words can have the same letter twice.",
+    "A gray tile means that letter isn't in the word.",
+    "Yellow means right letter, wrong spot.",
+    "Typing faster does not make wrong guesses right.",
+  
+    "Your opponent sees your colours, never your letters.",
+    "Winning increases your rating. Losing does the opposite.",
+    "Eight minutes is plenty of time. Usually.",
+    "You can always resign.",
+    "Offer a draw. They might take it.",
+    "Put the dictionary down.",
+    "Invite a friend. Play someone you can beat.",
+
+    "Patience is a virtue. Unfortunately.",
+    "A five-letter word has exactly five letters.",
+    "Not every word needs to start with S.",
+    "GUESS is a five-letter word. Just saying.",
+    "Do not confuse luck with vocabulary.",
+    "Opening a dictionary is not cheating. It is embarrassing.",
+    "Some words are harder than others. Yours, for example.",
+    "Pressing Enter harder will not help.",
+    "Your opponent has also read these instructions.",
+    "Do not let the green tiles go to your head.",
+    "Try to make your English teacher proud.",
+  ];
+  // true ones, with a joke attached
+  const WORD_FACTS = [
+    "Grammarians have not yet agreed on the best five-letter word. We say SHUSH.",
+    "FIRST has its letters in alphabetical order. Fitting.",
+    "FACETIOUS has all five vowels, in order. Show-off.",
+    "SEQUOIA has all five vowels. Shame it's seven letters.",
+    "NYMPH, LYMPH and CRYPT need no A, E, I, O or U.",
+    "More English words start with S than any other letter.",
+    "ADIEU and AUDIO pack four vowels each. Neither is the answer.",
+    "KAYAK, LEVEL and RADAR read the same backwards.",
+    "The dot on an i is called a tittle. You're welcome.",
+
+  ];
+  let quipTimer = null;
+  function startQuips() {
+    stopQuips();
+    const el = document.getElementById('queue-quip');
+    const text = el.querySelector('.quip-text');
+    const order = [...QUIPS, ...WORD_FACTS].sort(() => Math.random() - 0.5);
+    let i = 0;
+    const next = () => {
+      el.classList.remove('show');
+      el.classList.add('leaving');
+      setTimeout(() => {
+        if (!quipTimer) return; // stopped while fading out
+        // outline green, then yellow, then green...
+        el.style.setProperty('--accent', i % 2 ? 'var(--yellow)' : 'var(--green)');
+        const quip = order[i++ % order.length];
+        // words of two or more capitals (SHUSH, QUEUE) get the green treatment
+        text.replaceChildren(...quip.split(/\b([A-Z]{2,})\b/).map((part, n) => {
+          if (n % 2 === 0) return part;
+          const b = document.createElement('b');
+          b.textContent = part;
+          return b;
+        }));
+        el.classList.remove('leaving');
+        void el.offsetWidth; // restart the pop animation
+        el.classList.add('show');
+      }, 220);
+    };
+    quipTimer = setInterval(next, 3500);
+    next();
+  }
+  function stopQuips() {
+    clearInterval(quipTimer);
+    quipTimer = null;
+    document.getElementById('queue-quip').classList.remove('show', 'leaving');
+  }
+
   // Stop searching and go back to Play
   function leaveQueue(note) {
+    stopQuips();
     queuing = false;
     tabPresence.setBusy(false);
     showScreen('start-screen');
@@ -474,6 +620,7 @@
       ? `Ranked · near ${account.state.user?.rating ?? ''}`
       : 'Searching for a worthy duel';
     showScreen('queue-screen');
+    startQuips();
 
     if (!ranked) {
       socket.emit('matchmaking:anon:join');
@@ -554,6 +701,7 @@
   });
 
   // Match found: swords clash, then off to the duel (straight away if there's no sound)
+  // (after 10 s alone the opponent may be a bot: it stays secret until the game is over)
   socket.on('matchmaking:anon:matched', ( room_id ) => {
     if (matched) return;
     matched = true;
@@ -563,6 +711,7 @@
     queueScreen.querySelector('.welcome-title').innerHTML = 'Opponent <span>found</span>';
     queueScreen.querySelector('.queue-subtitle').textContent = 'To the duel';
     queueScreen.querySelector('.spinner').style.visibility = 'hidden';
+    stopQuips();
 
     let soundMs = matchSound.play();
     setTimeout(() => { window.location.href = `/duel/${room_id}`; }, soundMs);

@@ -321,7 +321,7 @@ $('copy-link').addEventListener('click', async () => {
   const link = $('share-link').value;
   // phones: the share sheet; elsewhere the clipboard
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'pvpWordle', text: 'Race me to the word', url: link }); return; }
+    try { await navigator.share({ title: 'PvPWordle', text: 'Race me to the word', url: link }); return; }
     catch (err) { if (err?.name === 'AbortError') return; }
   }
   try {

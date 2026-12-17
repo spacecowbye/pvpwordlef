@@ -374,6 +374,36 @@ function injectStyles() {
         letter-spacing: 0.04em;
     }
     .pvp-dialog-note .up   { color: #8cc084; }
+    .pvp-dialog-note.share {            /* bot games: a sentence, not a number */
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.6;
+        letter-spacing: 0.02em;
+    }
+    .pvp-note-reveal {                  /* "Plot twist: that was a bot" */
+        display: block;
+        margin-bottom: 4px;
+        color: var(--text);
+        font-size: 14px;
+    }
+    .pvp-note-line { display: block; }
+    .pvp-note-bot {
+        width: 20px; height: 20px;
+        margin-right: 6px;
+        vertical-align: -4px;
+    }
+    .pvp-share-btn {
+        margin-left: 4px;
+        padding: 2px 10px;
+        border: 1px solid #444;
+        border-radius: 12px;
+        background: none;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+    }
+    .pvp-share-btn:hover { border-color: var(--green, #538d4e); }
     .pvp-dialog-note .down { color: #e57373; }
 
     .pvp-answer {

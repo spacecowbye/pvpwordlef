@@ -12,6 +12,8 @@ export const GAME_DURATION_MS = 8 * 60_000;
 // A draw offer stands this long, then lapses. Each player can offer once per cooldown.
 export const DRAW_OFFER_MS = 20_000;
 export const DRAW_OFFER_COOLDOWN_MS = 30_000;
+// Berserk is only allowed this soon after the game starts (and before your first guess)
+export const BERSERK_WINDOW_MS = 15_000;
 const filename = import.meta.url;
 const logger = new Logger(filename);
 
@@ -123,7 +125,13 @@ class GameManager{
         return true;
     }
 
-    // Berserk, as on lichess: before their first guess a player can halve the time they
+    // Time left to go berserk, 0 once the window has closed
+    getBerserkWindowMs(gameState){
+        if(!gameState?.started_at) return 0;
+        return Math.max(0, gameState.started_at + BERSERK_WINDOW_MS - Date.now());
+    }
+
+    // Berserk, as on lichess: in the first BERSERK_WINDOW_MS, before their first guess, a player can halve the time they
     // have left. Their own clock then runs out early (they stop, the opponent plays on),
     // but a win in ranked doubles the rating change (ratingService).
     // Tells players through gameManagerEvents "duel:berserk" { room_id, user_id, remaining_ms }.
@@ -133,7 +141,7 @@ class GameManager{
         const player = gameState?.players.find(p => p.user_id === user_id);
         if(!player || gameState.players.length < 2) return { ok : false, reason : "not_running" };
         if(gameState.berserk[user_id]) return { ok : false, reason : "already" };
-        if(player.attempts.length > 0) return { ok : false, reason : "too_late" };
+        if(player.attempts.length > 0 || this.getBerserkWindowMs(gameState) <= 0) return { ok : false, reason : "too_late" };
         const remaining = this.getRemainingMs(gameState);
         if(remaining <= 0) return { ok : false, reason : "not_running" };
 
@@ -229,6 +237,7 @@ class GameManager{
     // {
     //   room_id, status : "UNFINISHED" | "FINISHED",
     //   remaining_ms : your time left (0 once finished; shorter if you went berserk)
+    //   berserk_window_ms : time left to go berserk (0 once closed)
     //   you      : { name, attemptCount, berserk, rows : [[{ letter, status } x5], ...] },
     //   opponent : { name, attemptCount, berserk },  // their colours are a one-off animation; only
     //                                       // the count (their arrow) stays on screen
@@ -251,6 +260,7 @@ class GameManager{
             room_id,
             status : gameState.room_status,
             remaining_ms : gameState.room_status === gameState.possbile_status.FINISHED ? 0 : this.getRemainingMs(gameState, user_id),
+            berserk_window_ms : this.getBerserkWindowMs(gameState),
             you : {
                 name : player.username,
                 attemptCount : player.attempts.length,
@@ -356,7 +366,8 @@ class GameManager{
         logger.info(`Starting game for room_id ${Room.room_id}`);
         const gameState = new Game(Room);
         this.roomIdToGameStateMap.set(Room.room_id,gameState);
-        gameState.ends_at = Date.now() + GAME_DURATION_MS;
+        gameState.started_at = Date.now();
+        gameState.ends_at = gameState.started_at + GAME_DURATION_MS;
         gameState.clockTimer = setTimeout(() => this.endGameByTimeout(Room.room_id), GAME_DURATION_MS);
         // a bot in this room starts guessing now (src/bot/botPlayer.js)
         gameManagerEvents.emit(`duel:game_started`, { room_id : Room.room_id });

@@ -72,6 +72,9 @@
     .game-actions.offer-in #draw-btn,
     .game-actions.offer-in #resign-btn,
     .game-actions.offer-in #berserk-btn { display: none; }
+    /* Berserk holds Offer draw's spot for its 15 s window; then Offer draw comes back */
+    .game-actions.berserk-open #draw-btn { display: none; }
+    .game-actions.berserk-done #draw-btn { animation: offerIn .35s cubic-bezier(.34, 1.56, .64, 1) both; }
     .action-btn {
       padding: 5px 12px;
       border: 1px solid #333;
@@ -99,6 +102,19 @@
       border-color: rgba(232, 116, 44, 0.5);
     }
     .berserk-btn[hidden] { display: none; }
+    /* the 15 s window to go berserk, running out along the bottom of the button */
+    .berserk-btn { position: relative; overflow: hidden; }
+    .berserk-btn::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: currentColor;
+      opacity: .7;
+      transform-origin: left;
+      animation: berserkWindow var(--window, 15s) linear both;
+    }
+    @keyframes berserkWindow { from { transform: scaleX(1); } to { transform: scaleX(0); } }
     .berserk-btn:hover:not(:disabled) { color: #fff; background: var(--berserk); border-color: var(--berserk); }
     /* public/berserk.svg as a mask, so it takes the text colour */
     .berserk-icon {
@@ -109,12 +125,9 @@
       -webkit-mask: url(/berserk.svg) center / contain no-repeat;
       mask: url(/berserk.svg) center / contain no-repeat;
     }
-    /* Phones: the top bar is narrow, so while Berserk is on offer (before your first
-       guess, when a draw offer makes little sense anyway) it takes Offer draw's place,
-       solid so it reads as the thing to tap. Bigger tap targets too. */
+    /* Phones: solid, so it reads as the thing to tap. Bigger tap targets too. */
     @media (max-width: 480px) {
       .action-btn { padding: 7px 12px; }
-      .game-actions.berserk-open #draw-btn { display: none; }
       .berserk-btn { color: #fff; background: var(--berserk); border-color: var(--berserk); }
       .berserk-btn:active:not(:disabled) { transform: scale(.95); }
     }
@@ -1385,11 +1398,27 @@ function restoreDrawOffer(state) {
 // out you stop and the opponent plays on; win a ranked game and the rating change is
 // doubled. The server checks all of it (gameManager.berserk).
 const berserkBtn = document.getElementById('berserk-btn');
+let berserkClosesAt = 0; // Date.now() when the 15 s window closes (server sends the time left)
+let berserkCloseTimer = null;
+
+// windowMs: time left to go berserk, from BEGIN_GAME or RESUME
+function setBerserkWindow(windowMs) {
+  if (typeof windowMs !== 'number') return;
+  berserkClosesAt = Date.now() + windowMs;
+  // the countdown bar runs this long from when the button appears (it's hidden until now)
+  berserkBtn.style.setProperty('--window', `${windowMs}ms`);
+  clearTimeout(berserkCloseTimer);
+  berserkCloseTimer = setTimeout(refreshBerserkBtn, windowMs + 50);
+  refreshBerserkBtn();
+}
 
 function refreshBerserkBtn() {
   berserkBtn.hidden = !actionsOn || !gameStarted || gameOver || iBerserked || outOfTime
-                      || currentRow > 0 || waitingForServer;
-  gameActions.classList.toggle('berserk-open', !berserkBtn.hidden); // phones: replaces Offer draw
+                      || currentRow > 0 || waitingForServer || Date.now() >= berserkClosesAt;
+  // Berserk stands in for Offer draw while it's on offer; when it goes, Offer draw pops back
+  const wasOpen = gameActions.classList.contains('berserk-open');
+  gameActions.classList.toggle('berserk-open', !berserkBtn.hidden);
+  if (wasOpen && berserkBtn.hidden) gameActions.classList.add('berserk-done');
 }
 
 // side: 'you' | 'opp'
@@ -1508,6 +1537,7 @@ window.addEventListener('duel:anon:waiting', () => {
 });
 window.addEventListener('duel:anon:clock', (e) => {
   startClock(e.detail?.remaining_ms);
+  setBerserkWindow(e.detail?.berserk_window_ms);
 });
 window.addEventListener('duel:anon:started', () => {
   if (gameStarted) return;
@@ -1555,9 +1585,10 @@ function paintRevealedRow(row, letters) {
 }
 
 // Draw the whole game from the server's snapshot in one go (see gameManager.getSnapshotFor)
-function restoreFromSnapshot({ you, opponent, remaining_ms }) {
+function restoreFromSnapshot({ you, opponent, remaining_ms, berserk_window_ms }) {
   resetBoard();
   startClock(remaining_ms);
+  setBerserkWindow(berserk_window_ms);
   you.rows.forEach((letters, row) => {
     paintRevealedRow(row, letters);
     updateKeyboard(letters.map(l => l.letter).join(''), letters.map(l => l.status));

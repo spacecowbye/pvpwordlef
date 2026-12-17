@@ -491,6 +491,66 @@
       animation: quipOut .2s ease-in both;
     }
 
+    /* Queue explainer: berserk and rating, in a quiet card under the quips */
+    .queue-explainer {
+      width: min(360px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #0b0b0b;
+      text-align: left;
+      animation: fadeIn 0.5s ease 0.4s both;
+    }
+    .explainer-tag {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .explainer-item {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .explainer-icon {
+      width: 28px; height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+    }
+    .explainer-icon svg { width: 16px; height: 16px; }
+    .explainer-item.berserk .explainer-icon {
+      background: rgba(232, 116, 44, 0.15);
+    }
+    .explainer-item.berserk .explainer-icon::before {   /* public/berserk.svg, in orange */
+      content: '';
+      width: 17px; height: 17px;
+      background: #e8742c;
+      -webkit-mask: url(/berserk.svg) center / contain no-repeat;
+      mask: url(/berserk.svg) center / contain no-repeat;
+    }
+    .explainer-item.rating .explainer-icon {
+      background: rgba(83, 141, 78, 0.18);
+      color: #6aaa64;
+    }
+    .explainer-item h2 {
+      margin: 0 0 2px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .explainer-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
     @keyframes quipPop {
       from { opacity: 0; transform: scale(.85); }
       to { opacity: 1; transform: none; }
@@ -578,6 +638,27 @@
       <div class="queue-quip" id="queue-quip" aria-hidden="true">
         <p class="quip-text"></p>
       </div>
+
+      <!-- something to read while waiting: the two rules worth knowing before the duel -->
+      <section class="queue-explainer" aria-label="How it works">
+        <p class="explainer-tag">Like online chess, but for Wordle.</p>
+        <div class="explainer-item berserk">
+          <span class="explainer-icon" aria-hidden="true"></span>
+          <div>
+            <h2>Berserk</h2>
+            <p>In the first 15 seconds, before your first guess, halve your own clock. Win a ranked game and you take double the rating points.</p>
+          </div>
+        </div>
+        <div class="explainer-item rating">
+          <span class="explainer-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="M1.5 12.5 6 8l3 3 5.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 4.5h4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <div>
+            <h2>Rating</h2>
+            <p>Ranked games only, Elo style, starting at 800. Beat a stronger player to climb faster; your first 20 games count double.</p>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 </div>

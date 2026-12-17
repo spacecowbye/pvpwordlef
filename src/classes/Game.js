@@ -32,6 +32,7 @@ export class Game{
         this.drawOffer = null;
         this.lastDrawOfferAt = {};  // user_id -> ms, for the cooldown between offers
         // Shared match clock, set by gameManager.startGame
+        this.started_at = null;     // ms timestamp (server clock)
         this.ends_at = null;        // ms timestamp (server clock)
         this.clockTimer = null;
         // Players who went berserk: user_id -> { ends_at, timer }. Their own clock,

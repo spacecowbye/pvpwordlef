@@ -214,7 +214,13 @@ export const registerSocketHandlers = (io) => {
                     return;
                 case "READY_PLAYER_TWO":
                     // clients count down from remaining_ms on their own clock, so clock skew doesn't matter
-                    io.to(room_id).emit(`duel:anon:BEGIN_GAME`, { remaining_ms : gameManager.getRemainingMs(verified_room_id) });
+                    {
+                        const game = gameManager.roomIdToGameStateMap.get(verified_room_id);
+                        io.to(room_id).emit(`duel:anon:BEGIN_GAME`, {
+                            remaining_ms : gameManager.getRemainingMs(game),
+                            berserk_window_ms : gameManager.getBerserkWindowMs(game),
+                        });
+                    }
                     socket.emit(`duel:anon:ROOM_READY`);
                     return;
                 case "RESUMED": {

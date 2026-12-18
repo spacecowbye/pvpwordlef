@@ -20,7 +20,7 @@ import { chooseGuess, patternFromResult, thinkMs, skillForRating } from "./botSo
 const logger = new Logger(import.meta.url);
 
 // How long a player waits for a human before a bot steps in
-export const BOT_FILL_MS = 7_000;
+export const BOT_FILL_MS = 9_000;
 
 const QUICK_DUEL_SKILL = 0.5;
 const TAUNT_COOLDOWN_MS = 8_000;

@@ -149,7 +149,7 @@ const runAnonymousMatchmaking = async() => {
     }
 }
 
-// Ranked: pair by closest rating within each player's window (ranked/pairing.js)
+// Ranked: pair everyone waiting, closest ratings first, no rating limit (ranked/pairing.js)
 const runRankedMatchmaking = async() => {
     await expireStaleQueueEntries(RANKED_MATCHMAKING_QUEUE_KEY);
 
@@ -162,7 +162,7 @@ const runRankedMatchmaking = async() => {
         entries.push({ ...getObjectFromRedisString(members[i]), _raw : members[i], joinedAt : Number(members[i + 1]) });
     }
 
-    for(const [playerA, playerB] of pairByRating(entries, Date.now())){
+    for(const [playerA, playerB] of pairByRating(entries)){
         const results = await redis.multi()
             .zrem(RANKED_MATCHMAKING_QUEUE_KEY, playerA._raw)
             .zrem(RANKED_MATCHMAKING_QUEUE_KEY, playerB._raw)

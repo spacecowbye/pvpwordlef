@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- two angry tiles butting heads, with sparks where they hit -->
+  <g transform="translate(17 42) rotate(14)">
+    <rect x="-15" y="-15" width="30" height="30" rx="5" fill="#538d4e"/>
+    <path d="M-9 -7 L-1 -3 V4 H-9 Z M10 -7 L2 -3 V4 H10 Z" fill="#fff"/>
+  </g>
+  <g transform="translate(47 42) rotate(-14)">
+    <rect x="-15" y="-15" width="30" height="30" rx="5" fill="#b59f3b"/>
+    <path d="M9 -7 L1 -3 V4 H9 Z M-10 -7 L-2 -3 V4 H-10 Z" fill="#fff"/>
+  </g>
+  <path d="M32 20 V5 M24 21 L15 10 M40 21 L49 10" stroke="#e63946" stroke-width="6" stroke-linecap="round"/>
+</svg>

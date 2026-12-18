@@ -127,15 +127,15 @@
       .acct-dialog form { display: flex; flex-direction: column; gap: 10px; }
       .acct-input {
         width: 100%; background: #000; color: var(--text); border: 1px solid #2a2a2a; border-radius: 10px;
-        padding: 12px 14px; font: 16px 'Outfit', sans-serif; outline: none; text-align: center;
+        padding: 12px 14px; font: 16px 'Outfit', sans-serif; text-align: center;
       }
       .acct-input:focus { border-color: var(--green); }
       .acct-input.code { font-family: monospace; font-size: 26px; letter-spacing: 0.4em; padding-left: 0.4em; }
       .acct-submit {
-        background: var(--green); color: #fff; border: 0; border-radius: 24px; padding: 12px 18px;
+        background: var(--green-btn, #477a43); color: #fff; border: 0; border-radius: 24px; padding: 12px 18px;
         font: 700 14px 'Outfit', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
       }
-      .acct-submit:hover { background: #629e5c; }
+      .acct-submit:hover { background: var(--green-btn-hover, #3f6d3b); }
       .acct-submit:disabled { opacity: .55; cursor: wait; }
       .acct-error { min-height: 18px; margin: 4px 0 0; color: #e57373; font-size: 13px; }
       .acct-small { margin-top: 14px; display: flex; justify-content: center; gap: 16px; }
@@ -220,7 +220,7 @@
 
   function openDialog(...content) {
     closeDialog();
-    const dialog = el('div', { class: 'acct-dialog', role: 'dialog', 'aria-modal': 'true' },
+    const dialog = el('div', { class: 'acct-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'acct-dialog-title' },
       el('button', { class: 'acct-close', type: 'button', 'aria-label': 'Close', onclick: closeDialog }, '×'),
       ...content);
     overlay = el('div', { class: 'acct-overlay', onclick: (e) => { if (e.target === overlay) closeDialog(); } }, dialog);
@@ -270,7 +270,7 @@
   function openSignIn() {
     if (!state.auth) return;
     const parts = [
-      el('h2', {}, 'Sign in'),
+      el('h2', { id: 'acct-dialog-title' }, 'Sign in'),
       el('p', { class: 'sub' }, 'Get a rating, play ranked and climb the leaderboard. No password needed.'),
     ];
 
@@ -283,7 +283,7 @@
 
     if (state.auth.email) {
       const input = el('input', {
-        class: 'acct-input', type: 'email', name: 'email', autocomplete: 'email',
+        class: 'acct-input', type: 'email', name: 'email', 'aria-label': 'Email address', autocomplete: 'email',
         placeholder: 'you@gmail.com', required: true, inputmode: 'email',
       });
       parts.push(oneFieldForm({
@@ -306,7 +306,7 @@
 
   function openCodeStep(email) {
     const input = el('input', {
-      class: 'acct-input code', type: 'text', name: 'code', autocomplete: 'one-time-code',
+      class: 'acct-input code', type: 'text', name: 'code', 'aria-label': '6-digit code', autocomplete: 'one-time-code',
       inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', placeholder: '••••••', required: true,
     });
     const form = oneFieldForm({
@@ -335,7 +335,7 @@
     });
 
     const dialog = openDialog(
-      el('h2', {}, 'Check your email'),
+      el('h2', { id: 'acct-dialog-title' }, 'Check your email'),
       el('p', { class: 'sub' }, `We sent a 6-digit code to ${email}. It works for 10 minutes.`),
       form,
       el('div', { class: 'acct-small' },
@@ -346,11 +346,11 @@
 
   function openRename() {
     const input = el('input', {
-      class: 'acct-input', type: 'text', name: 'username', maxlength: '24', minlength: '3',
+      class: 'acct-input', type: 'text', name: 'username', 'aria-label': 'Name', maxlength: '24', minlength: '3',
       autocomplete: 'nickname', required: true, value: state.user.username,
     });
     const dialog = openDialog(
-      el('h2', {}, 'Change name'),
+      el('h2', { id: 'acct-dialog-title' }, 'Change name'),
       el('p', { class: 'sub' }, 'Shown to opponents and on the leaderboard. 3–24 characters.'),
       oneFieldForm({
         input,

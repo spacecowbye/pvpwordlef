@@ -50,6 +50,11 @@ export const serveLeaderboardUI = (req, res) => {
     sendPage(res, "leaderboard.html");
 };
 
+// What we store about players, and how to reach us
+export const servePrivacyUI = (req, res) => {
+    sendPage(res, "privacy.html");
+};
+
 // Any path nothing else answered. Must be registered last, after express.static.
 export const serveNotFound = (req, res) => {
     res.status(404);

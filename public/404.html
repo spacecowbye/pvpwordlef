@@ -12,6 +12,8 @@
       --text:   #f4f0ea;
       --muted:  #8b8781;
       --green:  #538d4e;
+      --green-btn: #477a43;   /* buttons: white text on --green is too faint (4:1) */
+      --green-btn-hover: #3f6d3b;
       --yellow: #b59f3b;
       --gray:   #3a3a3c;
     }
@@ -72,7 +74,7 @@
     .home-btn {
       padding: 15px 36px;
       border-radius: 30px;
-      background: var(--green);
+      background: var(--green-btn);
       color: #fff;
       font-size: 16px;
       font-weight: 700;
@@ -80,7 +82,7 @@
       text-decoration: none;
       text-transform: uppercase;
     }
-    .home-btn:hover { background: #629e5c; }
+    .home-btn:hover { background: var(--green-btn-hover); }
     .home-btn:focus-visible, .brand:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
     @keyframes shake {

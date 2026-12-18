@@ -532,9 +532,11 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// iOS Safari ignores user-scalable=no, so stop pinch and double-tap zoom here
+// People can pinch to zoom the page, but not from the on-screen keyboard, where fast
+// two-thumb typing looks like a pinch. Double-tap zoom stays off everywhere.
+const onKeyboard = e => !!e.target.closest?.('#keyboard');
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(type =>
-  document.addEventListener(type, e => e.preventDefault(), { passive: false }));
+  document.addEventListener(type, e => { if (onKeyboard(e)) e.preventDefault(); }, { passive: false }));
 let lastTouchEnd = 0;
 document.addEventListener('touchend', e => {
   if (e.target.closest('button, a, input')) return;
@@ -543,7 +545,7 @@ document.addEventListener('touchend', e => {
   lastTouchEnd = now;
 }, { passive: false });
 document.addEventListener('touchmove', e => {
-  if (e.touches.length > 1) e.preventDefault();
+  if (e.touches.length > 1 && onKeyboard(e)) e.preventDefault();
 }, { passive: false });
 
 // ---------- Emotes ----------

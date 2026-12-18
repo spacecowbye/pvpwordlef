@@ -1,0 +1,63 @@
+// What search engines and screen readers rely on in the pages
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import express from "express";
+import gameRouter from "../src/routes/duel.routes.js";
+import { serveNotFound } from "../src/controllers/game.controller.js";
+
+const read = (file) => fs.readFileSync(new URL(`../public/${file}`, import.meta.url), "utf8");
+const count = (html, re) => (html.match(re) ?? []).length;
+
+test("robots.txt points to the sitemap, and every page in it exists and is indexable", async (t) => {
+    const app = express();
+    app.use(gameRouter);
+    app.use(express.static("public"));
+    app.use(serveNotFound);
+    const server = app.listen(0, "127.0.0.1");
+    t.after(() => { server.closeAllConnections(); server.close(); });
+    await new Promise(resolve => server.once("listening", resolve));
+    const get = (path) => fetch(`http://127.0.0.1:${server.address().port}${path}`);
+
+    const robots = await get("/robots.txt");
+    assert.equal(robots.status, 200);
+    assert.match(await robots.text(), /^Sitemap: https:\/\/pvpwordle\.com\/sitemap\.xml$/m);
+
+    const sitemap = await get("/sitemap.xml");
+    assert.equal(sitemap.status, 200);
+    const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+    assert.ok(urls.length >= 3);
+    for(const url of urls){
+        const res = await get(new URL(url).pathname);
+        assert.equal(res.status, 200, url);
+        const html = await res.text();
+        assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${url} canonical`);
+        assert.doesNotMatch(html, /content="noindex/, url);
+    }
+});
+
+test("home page: one h1, one main, valid JSON-LD, privacy and contact links", () => {
+    const html = read("index.html");
+    assert.equal(count(html, /<h1[\s>]/g), 1);
+    assert.equal(count(html, /<main[\s>]/g), 1);
+    assert.ok(html.indexOf('id="about"') < html.indexOf("</main>"), "How it works is inside main");
+    const jsonLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+    assert.deepEqual(jsonLd["@graph"].map(x => x.name), ["PvPWordle", "PvPWordle"]);
+    assert.match(html, /href="\/privacy"/);
+    assert.match(read("privacy.html"), /id="contact"[\s\S]*href="mailto:[^"@]+@pvpwordle\.com"/);
+});
+
+test("no page blocks zoom", () => {
+    for(const file of fs.readdirSync(new URL("../public/", import.meta.url)).filter(f => f.endsWith(".html"))){
+        assert.doesNotMatch(read(file), /user-scalable=no|maximum-scale/, file);
+    }
+});
+
+test("every sign-in field and the dialog have a name for screen readers", () => {
+    const js = read("account.js");
+    const inputs = [...js.matchAll(/el\('input', \{([\s\S]*?)\}\)/g)];
+    assert.equal(inputs.length, 3);
+    for(const [, props] of inputs) assert.match(props, /'aria-label': '/);
+    assert.match(js, /'aria-labelledby': 'acct-dialog-title'/);
+    assert.equal(count(js, /el\('h2', \{ id: 'acct-dialog-title' \}/g), count(js, /el\('h2'/g));
+});

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Wordle Duel | PvPWordle</title>
   <meta name="description" content="A live 1v1 Wordle duel: two players, one word. Play free online, no download required.">
   <!-- one-off page: fine to share, but keep it out of search results -->
@@ -38,6 +38,8 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     html, body { min-height: 100%; margin: 0; }
 
     /* Mobile: no double-tap zoom, no tap flash, no long-press text selection, no pull-to-refresh bounce */
@@ -1007,9 +1009,11 @@ function handleKey(key) {
   if (/^[A-Z]$/.test(k)) addLetter(k);
 }
 
-// iOS Safari ignores user-scalable=no, so stop pinch and double-tap zoom here
+// People can pinch to zoom the page, but not from the on-screen keyboard, where fast
+// two-thumb typing looks like a pinch. Double-tap zoom stays off everywhere.
+const onKeyboard = e => !!e.target.closest?.('#keyboard');
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(type =>
-  document.addEventListener(type, e => e.preventDefault(), { passive: false }));
+  document.addEventListener(type, e => { if (onKeyboard(e)) e.preventDefault(); }, { passive: false }));
 let lastTouchEnd = 0;
 document.addEventListener('touchend', e => {
   // keys and dialog buttons must take fast repeat taps (e.g. the two Ls in HELLO);
@@ -1020,7 +1024,7 @@ document.addEventListener('touchend', e => {
   lastTouchEnd = now;
 }, { passive: false });
 document.addEventListener('touchmove', e => {
-  if (e.touches.length > 1) e.preventDefault(); // two-finger pinch
+  if (e.touches.length > 1 && onKeyboard(e)) e.preventDefault(); // two-finger pinch
 }, { passive: false });
 
 document.getElementById('keyboard').addEventListener('click', e => {

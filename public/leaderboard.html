@@ -31,10 +31,17 @@
       --text:   #f4f0ea;
       --muted:  #8b8781;
       --green:  #538d4e;
+      --green-btn: #477a43;   /* buttons: white text on --green is too faint (4:1) */
+      --green-btn-hover: #3f6d3b;
       --yellow: #b59f3b;
       --gray:   #3a3a3c;
     }
     *, *::before, *::after { box-sizing: border-box; }
+
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    .skip-link { position: absolute; left: 18px; top: -60px; z-index: 60; padding: 10px 16px; border-radius: 8px; background: var(--text); color: #000; font-size: 14px; font-weight: 700; }
+    .skip-link:focus { top: 10px; }
+    #main:focus { outline: none; }
     html, body { min-height: 100%; margin: 0; }
     body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; }
 
@@ -61,7 +68,7 @@
     .you strong { font-weight: 600; }
     .you .muted { color: var(--muted); }
     .you button {
-      background: var(--green); color: #fff; border: 0; border-radius: 20px; padding: 8px 16px;
+      background: var(--green-btn); color: #fff; border: 0; border-radius: 20px; padding: 8px 16px;
       font: 700 12px 'Outfit', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
     }
 
@@ -89,13 +96,14 @@
   </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
   <header class="topbar">
     <a class="brand" href="/"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</a>
     <div id="account-slot"></div>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <h1>Leaderboard</h1>
     <p class="lede" id="lede">Ranked duels between signed-in players. Everyone starts at 800.</p>
     <div id="you-box" hidden></div>

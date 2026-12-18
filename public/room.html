@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Join My Wordle Room | PvPWordle</title>
   <meta name="description" content="You’re invited to a private Wordle race for 2–6 friends. Everyone gets the same word. Free, no download required.">
   <!-- one-off page: fine to share, but keep it out of search results -->
@@ -29,6 +29,8 @@
       --text:           #f4f0ea;
       --muted:          #8b8781;
       --green:          #538d4e;
+      --green-btn:      #477a43;   /* buttons: white text on --green is too faint (4:1) */
+      --green-btn-hover: #3f6d3b;
       --yellow:         #b59f3b;
       --gray:           #3a3a3c;
       --key-unused:     #818384;
@@ -38,6 +40,8 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     [hidden] { display: none !important; }
     html, body { min-height: 100%; margin: 0; }
     html {
@@ -155,6 +159,8 @@
       background: var(--panel); color: var(--muted);
       font-family: monospace; font-size: 12px;
     }
+    /* iOS zooms the page in when a field under 16px gets focus */
+    @supports (-webkit-touch-callout: none) { .share input { font-size: 16px; } }
     .ghost-btn {
       height: 44px; padding: 0 16px;
       border: 1px solid #3a3a3a; border-radius: 8px;
@@ -174,7 +180,7 @@
       background: var(--panel); color: var(--text);
       font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 600; /* 16px: iOS won't zoom */
     }
-    .name-field input:focus { outline: none; border-color: var(--green); }
+    .name-field input:focus { border-color: var(--green); }
     .field-error { margin: -10px 0 0; min-height: 16px; color: var(--opponent-color); font-size: 12px; }
 
     .lobby-players {
@@ -219,7 +225,7 @@
 
     .play-btn {
       align-self: center;
-      background: var(--green);
+      background: var(--green-btn);
       color: #fff;
       border: none;
       padding: 14px 44px;
@@ -233,7 +239,7 @@
       box-shadow: 0 4px 14px rgba(83, 141, 78, 0.3);
       transition: transform 0.2s, background 0.2s, box-shadow 0.2s, opacity .2s;
     }
-    .play-btn:hover:not(:disabled) { background: #629e5c; transform: translateY(-2px); }
+    .play-btn:hover:not(:disabled) { background: var(--green-btn-hover); transform: translateY(-2px); }
     .play-btn:disabled { opacity: .35; cursor: default; box-shadow: none; }
     .text-btn {
       align-self: center;

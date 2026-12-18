@@ -22,6 +22,38 @@
   <meta property="og:image:alt" content="PvPWordle: two Wordle tiles butting heads">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://pvpwordle.com/#website",
+        "name": "PvPWordle",
+        "url": "https://pvpwordle.com/",
+        "inLanguage": "en"
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://pvpwordle.com/#game",
+        "name": "PvPWordle",
+        "url": "https://pvpwordle.com/",
+        "description": "Race a live opponent to solve the same Wordle. Free 1v1 duels, private rooms for 2 to 6 friends and a ranked leaderboard.",
+        "image": "https://pvpwordle.com/og-image.png",
+        "genre": "Word game",
+        "gamePlatform": "Web browser",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "playMode": "https://schema.org/MultiPlayer",
+        "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 6 },
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "inLanguage": "en"
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --bg:     #000;
@@ -29,12 +61,20 @@
       --text:   #f4f0ea;
       --muted:  #8b8781;
       --green:  #538d4e;
+      --green-btn: #477a43;   /* buttons: white text on --green is too faint (4:1) */
+      --green-btn-hover: #3f6d3b;
       --yellow: #b59f3b;
       --gray:   #3a3a3c;
       --red:    #e63946;
+      --topbar: 56px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    .skip-link { position: absolute; left: 18px; top: -60px; z-index: 60; padding: 10px 16px; border-radius: 8px; background: var(--text); color: #000; font-size: 14px; font-weight: 700; }
+    .skip-link:focus { top: 10px; }
+    #main:focus { outline: none; }
     html, body { min-height: 100%; margin: 0; }
 
     body {
@@ -44,18 +84,20 @@
     }
 
     .shell {
-      min-height: 100vh;
-      min-height: 100dvh;
+      /* with the top bar, exactly one screen */
+      min-height: calc(100vh - var(--topbar));
+      min-height: calc(100dvh - var(--topbar));
       display: flex;
       flex-direction: column;
-      padding: 18px;
+      padding: 0 18px 18px;
     }
 
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 2px;
+      min-height: var(--topbar);
+      padding: 22px 20px 4px;
     }
 
     .brand {
@@ -101,7 +143,7 @@
     .welcome-title span { color: var(--green); }
 
     .play-btn {
-      background: var(--green);
+      background: var(--green-btn);
       color: #fff;
       border: none;
       padding: 14px 44px;
@@ -117,7 +159,7 @@
     }
 
     .play-btn:hover {
-      background: #629e5c;
+      background: var(--green-btn-hover);
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(83, 141, 78, 0.4);
     }
@@ -146,7 +188,6 @@
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.5px;
-      opacity: 0.75;
       margin-left: 5px;
     }
 
@@ -173,7 +214,7 @@
     .friends-btn {
       margin-top: -6px;
       background: var(--yellow);
-      color: #fff;
+      color: #000;
       border: none;
       padding: 14px 36px;
       font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -554,7 +595,7 @@
       -webkit-mask: url(/berserk.svg) center / contain no-repeat;
       mask: url(/berserk.svg) center / contain no-repeat;
     }
-    .explainer-row h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
+    .explainer-row h3 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
     .explainer-row p { margin: 0; color: #b5b0a8; font-size: 14px; line-height: 1.45; }
     .explainer-row.rated p { color: var(--text); font-size: 16px; font-weight: 600; }
     /* the rule as numbers. +20 is a new player beating an equal (src/ranked/elo.js) */
@@ -620,7 +661,7 @@
       font-size: 16px;
       line-height: 1.65;
     }
-    .more-link[hidden], .about[hidden] { display: none; }
+    .more-link[hidden], .about[hidden], .site-footer[hidden] { display: none; }
     .about section + section { margin-top: 52px; }
     .about h2, .about h3 { color: var(--text); text-wrap: balance; }
     .about h2 { margin: 0 0 12px; font-size: 25px; line-height: 1.25; letter-spacing: -0.01em; }
@@ -667,15 +708,19 @@
     .about-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 22px; }
     .about-actions button { height: 52px; margin: 0; padding-top: 0; padding-bottom: 0; }
 
-    .about footer {
-      margin-top: 56px;
-      padding-top: 20px;
+    .site-footer {
+      width: min(640px, 100% - 40px);
+      margin: 24px auto 0;
+      padding: 20px 0 32px;
       border-top: 1px solid var(--border);
       color: var(--muted);
       font-size: 13px;
+      line-height: 1.65;
       text-align: center;
     }
-    .about footer p { margin: 0 0 6px; }
+    .site-footer p { margin: 0 0 6px; }
+    .site-footer a { color: var(--text); text-underline-offset: 3px; }
+    .site-footer a:hover { color: #6aaa64; }
 
     @media (prefers-reduced-motion: no-preference) {
       html { scroll-behavior: smooth; }
@@ -683,13 +728,15 @@
   </style>
 </head>
 <body>
-<div class="shell">
-  <header class="topbar">
-    <div class="brand"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</div>
-    <div id="account-slot"></div>
-  </header>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="brand"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</div>
+  <div id="account-slot"></div>
+</header>
 
-  <main class="main">
+<main id="main" tabindex="-1">
+<div class="shell">
+  <div class="main">
     <div id="start-screen">
       <section class="hero">
         <div class="duel-demo" aria-hidden="true">
@@ -742,7 +789,7 @@
 
     <div id="queue-screen" aria-live="polite">
       <div class="spinner" aria-hidden="true"></div>
-      <h1 class="welcome-title">Finding an opponent<span>...</span></h1>
+      <h2 class="welcome-title">Finding an opponent<span>...</span></h2>
       <p class="queue-subtitle">Searching for a worthy duel</p>
       <div class="queue-quip" id="queue-quip" aria-hidden="true">
         <p class="quip-text"></p>
@@ -750,7 +797,7 @@
 
       <!-- something to read while waiting: rated matches, then what berserk does to your rating -->
       <section class="queue-explainer" aria-label="How it works">
-        <p class="explainer-tag">Wordle, played like speed chess.</p>
+        <p class="explainer-tag">Outsmart. Outpace. Outrank.</p>
         <div class="explainer-row rated" id="explainer-rated">
           <span class="explainer-icon" aria-hidden="true">
             <svg viewBox="0 0 16 16"><path d="M1.5 12.5 6 8l3 3 5.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 4.5h4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -760,7 +807,7 @@
         <div class="explainer-row berserk">
           <span class="explainer-icon" aria-hidden="true"></span>
           <div>
-            <h2>Go berserk for double the rating</h2>
+            <h3>Go berserk for double the rating</h3>
             <div class="explainer-demos" aria-hidden="true">
               <span class="explainer-demo">8:00 → <b>4:00</b></span>
               <span class="explainer-demo points">+20 → <b>+40</b></span>
@@ -770,7 +817,7 @@
         </div>
       </section>
     </div>
-  </main>
+  </div>
 
   <a class="more-link" id="more-link" href="#about">How it works</a>
 </div>
@@ -837,11 +884,13 @@
     </div>
   </section>
 
-  <footer>
-    <p><a href="/leaderboard">Leaderboard</a></p>
-    <p>PvPWordle is an independent fan project. It is not affiliated with or endorsed by The New York Times, which owns Wordle.</p>
-  </footer>
 </div>
+</main>
+
+<footer class="site-footer" id="site-footer">
+    <p><a href="/leaderboard">Leaderboard</a> · <a href="/privacy">Privacy</a> · <a href="/privacy#contact">Contact</a></p>
+    <p>PvPWordle is an independent fan project. It is not affiliated with or endorsed by The New York Times, which owns Wordle.</p>
+</footer>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/tabPresence.js"></script>
@@ -865,6 +914,7 @@
     const searching = id !== 'start-screen';
     document.getElementById('about').hidden = searching;
     document.getElementById('more-link').hidden = searching;
+    document.getElementById('site-footer').hidden = searching;
   }
 
   function showNote(text) {

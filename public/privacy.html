@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy and Contact | PvPWordle</title>
+  <meta name="description" content="What PvPWordle stores about you, why, and how to get in touch or have your account deleted.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://pvpwordle.com/privacy">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg:     #000;
+      --border: #1d1d1d;
+      --text:   #f4f0ea;
+      --muted:  #8b8781;
+      --green:  #538d4e;
+      --yellow: #b59f3b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #b5b0a8;
+      font-family: system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    header { padding: 22px 20px 4px; }
+    .brand {
+      color: #fff;
+      font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-decoration: none;
+    }
+    .brand .pvp-g { color: var(--green); }
+    .brand .pvp-y { color: var(--yellow); }
+    main, footer { width: min(640px, 100% - 40px); margin: 0 auto; }
+    main { padding: 40px 0 24px; }
+    h1, h2 { color: var(--text); text-wrap: balance; }
+    h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.25; }
+    h2 { margin: 36px 0 10px; font-size: 20px; line-height: 1.3; }
+    p { margin: 0 0 14px; }
+    ul { margin: 0 0 14px; padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    strong { color: var(--text); font-weight: 600; }
+    a { color: var(--text); text-underline-offset: 3px; }
+    a:hover { color: #6aaa64; }
+    .updated, footer { color: var(--muted); font-size: 13px; }
+    .updated { margin-bottom: 26px; }
+    footer { padding: 20px 0 32px; border-top: 1px solid var(--border); text-align: center; }
+  </style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="pvp-g">P</span><span class="pvp-y">v</span><span class="pvp-g">P</span>Wordle</a>
+</header>
+
+<main>
+  <h1>Privacy and contact</h1>
+  <p class="updated">Last updated 18 December 2026</p>
+
+  <p>You can play PvPWordle without an account. If you sign in, we store your email address and your ranked record. There are no ads and no analytics trackers, and we don't sell your data.</p>
+
+  <h2>If you play as a guest</h2>
+  <p>You get a random name and a temporary ID for the game. Your browser remembers that ID, your last game, and the name and seat you use in private rooms, so you can rejoin. Clearing this site's data in your browser removes them.</p>
+
+  <h2>If you sign in</h2>
+  <p>We store:</p>
+  <ul>
+    <li><strong>Your email address</strong>, to sign you in. If you use Google, we also store the ID Google gives us for your account.</li>
+    <li><strong>Your username, rating and win, loss and draw record.</strong></li>
+    <li><strong>Your ranked games</strong>: the word, your guesses, the result and how your rating changed.</li>
+    <li><strong>When you joined and last signed in.</strong></li>
+  </ul>
+  <p>There is no password to store. Emailed sign-in codes expire after 10 minutes. We use an email delivery service to send your sign-in codes, so it receives your email address.</p>
+  <p>Opponents can see your username and rating. After five ranked games, your username, rating and record also appear on the public <a href="/leaderboard">leaderboard</a>. Your email address is never shown to other players.</p>
+
+  <h2>Cookies</h2>
+  <p>We set one cookie, <strong>pvp_session</strong>, and only when you sign in. It keeps you signed in for 30 days, renews while you keep playing, and is removed when you sign out. Google may set its own cookies if you open the sign-in box or use its button.</p>
+
+  <h2>Server logs</h2>
+  <p>Our server keeps short technical logs, such as IP addresses, the pages requested, browser type and game events. We use them to fix problems. Old entries are overwritten as the logs fill up. When you sign in, we also use your IP address for up to an hour to limit repeated attempts.</p>
+
+  <h2>Deleting your data</h2>
+  <p>We keep your account until you ask us to delete it. Email us from the address you sign in with and we'll delete the account and its ranked record. Copies in database backups last a little longer, until newer backups replace them.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>For questions, bugs or data requests, email <a href="mailto:contact@pvpwordle.com">contact@pvpwordle.com</a>.</p>
+</main>
+
+<footer>
+  <a href="/">Play</a> · <a href="/leaderboard">Leaderboard</a>
+</footer>
+</body>
+</html>

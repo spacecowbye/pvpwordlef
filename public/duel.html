@@ -66,7 +66,8 @@
       padding: 4px 2px;
     }
 
-    /* top bar, right: Offer draw + Resign, or the opponent's draw offer to answer */
+    /* Offer draw + Resign, or the opponent's draw offer to answer.
+       Phones: top bar, right. Desktop: under your name (placeGameActions moves it) */
     .game-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
     /* nothing to resign, offer or berserk while still waiting for the opponent */
     .game-actions:not(.live) { visibility: hidden; }
@@ -153,6 +154,15 @@
       to   { opacity: 1; transform: none; }
     }
     @media (prefers-reduced-motion: reduce) { .draw-offer { animation: none; } }
+
+    /* Desktop: stacked under your name, left of the board */
+    .you-side .game-actions { flex-direction: column; align-items: stretch; width: 124px; }
+    .you-side .game-actions.offer-in { width: 160px; }
+    .you-side .action-btn { padding: 7px 12px; }
+    .you-side .berserk-btn { justify-content: center; }
+    .you-side .draw-offer { flex-wrap: wrap; padding: 8px 10px 10px; border-radius: 12px; }
+    .you-side .draw-offer span { flex: 1 0 100%; text-align: center; }
+    .you-side .draw-offer .action-btn { flex: 1; padding: 5px 4px; }
 
     .brand {
       font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
@@ -1404,6 +1414,14 @@ const resignBtn   = document.getElementById('resign-btn');
 const drawBtn     = document.getElementById('draw-btn');
 const drawOffer   = document.getElementById('draw-offer');
 const DRAW_OFFER_COOLDOWN_MS = 30_000; // DRAW_OFFER_COOLDOWN_MS in src/game/gameManager.js
+
+// Beside the board on desktop, in the top bar on phones (same 760px break as the layout)
+const wideLayout = window.matchMedia('(min-width: 761px)');
+function placeGameActions() {
+  document.querySelector(wideLayout.matches ? '.you-side' : '.topbar').append(gameActions);
+}
+placeGameActions();
+wideLayout.addEventListener('change', placeGameActions);
 
 let actionsOn = false;
 let drawPending = false;   // our offer is waiting for an answer

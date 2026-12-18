@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>pvpWordle</title>
+  <title>PvPWordle</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
     :root {
@@ -691,45 +691,44 @@
 
   const QUIPS = [
     "Eat your greens.",
-    "Green tiles are better than yellow tiles.",
     "Guessing the right word wins the game.",
     "QUEUE is spelled with four silent letters.",
     "Y is sometimes a vowel. Plan accordingly.",
     "Words can have the same letter twice.",
     "A gray tile means that letter isn't in the word.",
     "Yellow means right letter, wrong spot.",
-    "Typing faster does not make wrong guesses right.",
+    "Start with the answer. Saves five rows.",
     "Your opponent sees your colours, never your letters.",
-    "Winning increases your rating. Losing does the opposite.",
     "Eight minutes is plenty of time. Usually.",
     "You can always resign.",
-    "Offer a draw. They might take it.",
-    "Put the dictionary down.",
+    "Using the same gray letter twice is called commitment.",
     "Invite a friend. Play someone you can beat.",
     "Patience is a virtue. Unfortunately.",
     "A five-letter word has exactly five letters.",
-    "Not every word needs to start with S.",
     "GUESS is a five-letter word. Just saying.",
     "Do not confuse luck with vocabulary.",
-    "Opening a dictionary is not cheating. It is embarrassing.",
     "Some words are harder than others. Yours, for example.",
     "Pressing Enter harder will not help.",
-    "Your opponent has also read these instructions.",
     "Do not let the green tiles go to your head.",
     "Try to make your English teacher proud.",
   ];
 
   const WORD_FACTS = [
-    "Grammarians have not yet agreed on the best five-letter word. We say SHUSH.",
-    "FIRST has its letters in alphabetical order. Fitting.",
-    "FACETIOUS has all five vowels, in order. Show-off.",
-    "SEQUOIA has all five vowels. Shame it's seven letters.",
-    "NYMPH, LYMPH and CRYPT need no A, E, I, O or U.",
-    "More English words start with S than any other letter.",
-    "ADIEU and AUDIO pack four vowels each. Neither is the answer.",
-    "KAYAK, LEVEL and RADAR read the same backwards.",
-    "The dot on an i is called a tittle. You're welcome.",
-  ];
+  "QUEUE sounds exactly the same without its last four letters.",
+  "FIRST has its letters in alphabetical order. So does ALMOST.",
+  "FACETIOUS and ABSTEMIOUS have all five vowels, in order. Show-offs.",
+  "SEQUOIA has all five vowels. Shame it's seven letters.",
+  "NYMPH, LYMPH, CRYPT and GLYPH need no A, E, I, O or U.",
+  "CRWTH is a real word. It's a Welsh lyre. Good luck.",
+  "STRENGTHS has nine letters and only one vowel.",
+  "ANGRY and HUNGRY are the only common words ending in -GRY.",
+  "TYPEWRITER can be typed using only the top row of the keyboard.",
+  "KAYAK, LEVEL and RADAR read the same backwards.",
+  "SWIMS still reads SWIMS upside down. Try it.",
+  "ADIEU and AUDIO pack four vowels each. Neither is the answer. Probably.",
+  "More English words start with S than any other letter.",
+  "The dot on an i is called a tittle. You're welcome.",
+]
 
   let quipTimer = null;
 

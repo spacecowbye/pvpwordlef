@@ -50,6 +50,13 @@ export const serveLeaderboardUI = (req, res) => {
     sendPage(res, "leaderboard.html");
 };
 
+// Any path nothing else answered. Must be registered last, after express.static.
+export const serveNotFound = (req, res) => {
+    res.status(404);
+    if(req.path === "/api" || req.path.startsWith("/api/")) return res.json({ ok : false, msg : "No such endpoint." });
+    sendPage(res, "404.html");
+};
+
 // "Play with friends" on the home page: make an empty room and hand back its code.
 // The first person to open /room/:code (the creator) becomes the host.
 export const createPartyRoom = (req, res) => {

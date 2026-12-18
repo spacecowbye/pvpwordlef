@@ -4,6 +4,7 @@ import { createServer } from "node:http"
 import { Server } from "socket.io";
 import { registerSocketHandlers } from "./sockets/socketConnections.js";
 import gameRouter from "./routes/duel.routes.js";
+import { serveNotFound } from "./controllers/game.controller.js";
 import authRouter from "./routes/auth.routes.js";
 import { clearMatchmakingQueues } from "./services/matchmakingService.js";
 import { config } from "./config/config.js";
@@ -31,6 +32,7 @@ const PORT = config.PORT;
 app.use(authRouter);
 app.use(gameRouter);
 app.use(express.static("public"));
+app.use(serveNotFound); // last: everything above gets its chance first
 
 
 // accounts: bring the database schema up to date before taking any traffic

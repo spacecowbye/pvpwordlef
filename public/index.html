@@ -4,7 +4,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PvPWordle</title>
+  <title>Multiplayer Wordle Online – Play With Friends | PvPWordle</title>
+  <meta name="description" content="Race a live opponent to solve the same Wordle. Play free 1v1 duels, create a private room for 2–6 friends, or climb the ranked leaderboard. No download required.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://pvpwordle.com/">
+  <!-- link previews (WhatsApp, Discord, iMessage, X); they need full URLs -->
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PvPWordle">
+  <meta property="og:title" content="Multiplayer Wordle Online – Play With Friends | PvPWordle">
+  <meta property="og:description" content="Race a live opponent to solve the same Wordle. Play free 1v1 duels, create a private room for 2–6 friends, or climb the ranked leaderboard. No download required.">
+  <meta property="og:url" content="https://pvpwordle.com/">
+  <meta property="og:image" content="https://pvpwordle.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="PvPWordle: two Wordle tiles butting heads">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
     :root {
@@ -572,6 +588,86 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Below the fold: what the game is, for new players and search engines */
+    .more-link {
+      align-self: center;
+      padding: 8px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .more-link::after { content: " ↓"; }
+    .more-link:hover { color: var(--text); }
+
+    .about {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 56px 20px 32px;
+      color: #b5b0a8;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    .more-link[hidden], .about[hidden] { display: none; }
+    .about section + section { margin-top: 52px; }
+    .about h2, .about h3 { color: var(--text); text-wrap: balance; }
+    .about h2 { margin: 0 0 12px; font-size: 25px; line-height: 1.25; letter-spacing: -0.01em; }
+    .about h3 { margin: 0; font-size: 16px; line-height: 1.4; }
+    .about p { margin: 0 0 14px; }
+    .about a { color: var(--text); text-underline-offset: 3px; }
+    .about a:hover { color: #6aaa64; }
+
+    .steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 18px; }
+    .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+    .steps p { margin: 0; }
+    .step-tile {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 4px;
+      color: #fff;
+      font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .step-tile.g { background: var(--green); }
+    .step-tile.y { background: var(--yellow); }
+    .step-tile.x { background: var(--gray); }
+
+    .faq details { border-top: 1px solid #2a2a2a; }
+    .faq details:last-child { border-bottom: 1px solid #2a2a2a; }
+    .faq summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 0;
+      cursor: pointer;
+      list-style: none;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--muted); font-size: 22px; line-height: 1; }
+    .faq details[open] summary::after { content: "–"; }
+    .faq details p { padding-right: 32px; }
+
+    .about-cta { text-align: center; }
+    .about-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 22px; }
+    .about-actions button { height: 52px; margin: 0; padding-top: 0; padding-bottom: 0; }
+
+    .about footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .about footer p { margin: 0 0 6px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
   </style>
 </head>
 <body>
@@ -662,6 +758,76 @@
       </section>
     </div>
   </main>
+
+  <a class="more-link" id="more-link" href="#about">How it works</a>
+</div>
+
+<div class="about" id="about">
+  <section>
+    <h2>Play multiplayer Wordle online</h2>
+    <p>PvPWordle turns Wordle into a race. You and your opponent get the same hidden five-letter word, six guesses each and one shared eight-minute clock. The first to solve it wins.</p>
+    <p>Play a quick 1v1 duel, start a private room with friends, or sign in and play ranked. It's free, it runs in your browser, and there's no limit of one word a day.</p>
+  </section>
+
+  <section>
+    <h2>How a Wordle duel works</h2>
+    <p>The tiles follow the usual rules: green is the right letter in the right spot, yellow is the right letter in the wrong spot, and gray isn't in the word.</p>
+    <p>You also see your opponent's colours as they guess, but never their letters. You'll know when they're one tile away. You won't know which one.</p>
+    <p>Feeling confident? Go berserk in the first 15 seconds, before your first guess, to halve your own clock. Win a ranked game that way and you take double the rating points.</p>
+  </section>
+
+  <section>
+    <h2>Play Wordle with friends</h2>
+    <p>Private rooms are for 2 to 6 players, and nobody needs an account.</p>
+    <ol class="steps">
+      <li><span class="step-tile g" aria-hidden="true">1</span><div><h3>Create a room</h3><p>Press Play with friends and pick a name.</p></div></li>
+      <li><span class="step-tile y" aria-hidden="true">2</span><div><h3>Share the link</h3><p>Send it to your friends. They join straight from the link.</p></div></li>
+      <li><span class="step-tile x" aria-hidden="true">3</span><div><h3>Race</h3><p>Everyone gets the same word. Afterwards you see everyone's colour grid, and the host can start another round.</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ranked Wordle and the leaderboard</h2>
+    <p>Ranked works like online chess. Everyone starts at a rating of 800 and is matched with players close to their own level. Beat someone stronger and you climb faster.</p>
+    <p>Play five ranked games to appear on the <a href="/leaderboard">leaderboard</a>.</p>
+  </section>
+
+  <section class="faq">
+    <h2>Questions</h2>
+    <details>
+      <summary><h3>Is PvPWordle free?</h3></summary>
+      <p>Yes. Duels, private rooms and ranked games are all free.</p>
+    </details>
+    <details>
+      <summary><h3>Do I need an account or a download?</h3></summary>
+      <p>No download: it runs in the browser on phones and computers. You can play quick duels and private rooms as a guest. You only need to sign in for ranked games, and there's no password to remember.</p>
+    </details>
+    <details>
+      <summary><h3>Am I playing against real people?</h3></summary>
+      <p>Whenever someone is free. If no opponent turns up within a few seconds, you play a bot so you aren't left waiting. You're told at the end if it was a bot, and bot games never change your rating. Private rooms never have bots.</p>
+    </details>
+    <details>
+      <summary><h3>Can I play more than once a day?</h3></summary>
+      <p>Yes, as often as you like. Every duel gets a new random word.</p>
+    </details>
+    <details>
+      <summary><h3>What happens if nobody gets the word?</h3></summary>
+      <p>If both players run out of guesses, or the clock runs out, the duel is a draw.</p>
+    </details>
+  </section>
+
+  <section class="about-cta">
+    <h2>Ready to race?</h2>
+    <div class="about-actions">
+      <button class="play-btn" type="button" data-press="play-button">Quick duel</button>
+      <button class="friends-btn" type="button" data-press="room-button">Play with friends</button>
+    </div>
+  </section>
+
+  <footer>
+    <p><a href="/leaderboard">Leaderboard</a></p>
+    <p>PvPWordle is an independent fan project. It is not affiliated with or endorsed by The New York Times, which owns Wordle.</p>
+  </footer>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -681,6 +847,11 @@
     document.getElementById('start-screen').style.display = 'none';
     document.getElementById('queue-screen').style.display = 'none';
     document.getElementById(id).style.display = 'flex';
+
+    // the text below the fold belongs to the start screen only
+    const searching = id !== 'start-screen';
+    document.getElementById('about').hidden = searching;
+    document.getElementById('more-link').hidden = searching;
   }
 
   function showNote(text) {
@@ -830,6 +1001,13 @@
 
   document.getElementById('play-button').addEventListener('click', () => startQueue(false));
   document.getElementById('ranked-button').addEventListener('click', () => startQueue(true));
+  // The buttons at the bottom of the page press the real ones, back at the top where notes show
+  document.querySelectorAll('[data-press]').forEach(button => {
+    button.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById(button.dataset.press).click();
+    });
+  });
   document.getElementById('hint-signin').addEventListener('click', () => account.openSignIn());
 
   let lastAccountId;

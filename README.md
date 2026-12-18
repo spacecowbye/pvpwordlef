@@ -90,7 +90,7 @@ Full event list and payloads: `notes_to_self/Sockets.md`.
 Guests can play everything, unrated, and only ever meet other guests. Signing in adds a rating, ranked duels and the leaderboard at `/leaderboard`.
 
 - **Sign in** (top right on the home page): "Continue with Google", or an email address and the 6-digit code mailed to it. No passwords and no username step. A new account gets a unique funny name, changeable from the name menu. Google and email sign-in with the same address are the same account.
-- **Play ranked** (signed in only) uses its own queue, `matchmaking:ranked:join`, and pairs the closest ratings. There is no rating limit: two waiting humans always play each other rather than a bot. One ranked game or queue entry per account at a time.
+- **Play ranked** (signed in only) uses its own queue, `matchmaking:ranked:join`, and pairs the closest ratings. There is no rating limit: two waiting humans always play each other rather than a bot. One ranked game or queue entry per account at a time; clicking Play ranked within 20 seconds of leaving an unfinished game goes back to that game.
 - **Elo:** everyone starts at 800. K is 40 for the first 20 ranked games, then 20. Solving first is a win; both out of guesses, the clock running out or an agreed draw is a draw; resigning or leaving mid-game is a loss. Games that never started (no-show, or left before the start) don't count. The result dialog shows the change, e.g. "Rating 816 (+16)".
 - **Leaderboard:** the top 100 players with at least 5 ranked games.
 
@@ -148,6 +148,8 @@ public/
   duel.html                     game page: layout, styles, main script
   duelDynamicUi.js              board reveal, opponent animations, toasts
   duelSocketEvents.js           socket.io client wiring
+  berserkShow.js                the berserk explosion and its explainer strip, kept off the grid (both players see it)
+  berserkSound.js               its sound
 ```
 
 ## Known issues

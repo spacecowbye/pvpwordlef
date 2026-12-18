@@ -63,6 +63,19 @@ export function isAccountBusy(account_id){
     return true;
 }
 
+// The unfinished ranked game this account has left (closed the tab, went back), while
+// its seat is still held: { room_id, user_id }, so Play ranked can send them back to it.
+// null if there is none, or if they still have it open, e.g. on another device.
+export function getLeftGame(account_id){
+    if(!isAccountBusy(account_id)) return null;
+    const user_id = accountToPlayer.get(account_id);
+    const room_id = roomManager.userIdToRoomMapping.get(user_id);
+    if(!room_id) return null; // still in the queue
+    // the duel page's socket, or the home page's if they never reached the duel page
+    if(userService.userIdToSocketMap.get(user_id)?.connected) return null;
+    return { room_id, user_id };
+}
+
 const SCORE = { win : 1, draw : 0.5, loss : 0 };
 
 async function applyRankedResult({ room_id, winner_user_id, reason }){

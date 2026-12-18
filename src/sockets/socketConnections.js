@@ -4,7 +4,7 @@ import { getSessionToken } from "../auth/cookies.js";
 import { getSessionUser } from "../auth/sessions.js";
 import { dbEnabled } from "../db/pool.js";
 import { getUserById } from "../db/userRepository.js";
-import { isAccountBusy, createRankedPlayer } from "../ranked/ratingService.js";
+import { isAccountBusy, getLeftGame, createRankedPlayer } from "../ranked/ratingService.js";
 import  userService  from "../services/userService.js";
 import { matchmakingEvents } from "../services/matchmakingService.js";
 import roomManager from "../game/roomManager.js";
@@ -356,12 +356,19 @@ export const registerSocketHandlers = (io) => {
         })
 
         // Signed-in players only. Answers through the ack: { ok } or { ok: false, reason }
-        // with reason "signed_out" | "already_playing" | "server_error".
+        // with reason "signed_out" | "already_playing" | "server_error", or "rejoin" plus
+        // { room_id, user_id }: they left a game that's still on, the page goes back to it.
         socket.on("matchmaking:ranked:join",async(ack) => {
             const reply = typeof ack === "function" ? ack : () => {};
             const account = socket.data.account;
             if(!account){
                 reply({ ok : false, reason : "signed_out" });
+                return;
+            }
+            const leftGame = getLeftGame(account.id);
+            if(leftGame){
+                logger.info(`Account ${account.id} left room ${leftGame.room_id} unfinished, sending them back`);
+                reply({ ok : false, reason : "rejoin", ...leftGame });
                 return;
             }
             if(socket.data.queued_user_id || isAccountBusy(account.id)){

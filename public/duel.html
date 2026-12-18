@@ -34,6 +34,7 @@
       --player-color:   #538d4e; /* Green for Player */
       --opponent-color: #e63946; /* Red for Opponent */
       --berserk:        #e8742c; /* went berserk: half the time */
+      --berserk-btn:    #b9501a; /* same, darker: white text on it stays readable */
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -115,8 +116,14 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      color: var(--berserk);
-      border-color: rgba(232, 116, 44, 0.5);
+      color: #fff;
+      background: var(--berserk-btn);
+      border-color: var(--berserk-btn);
+      animation: offerIn .45s cubic-bezier(.34, 1.56, .64, 1) both, berserkGlow 1.3s ease-in-out .45s infinite;
+    }
+    @keyframes berserkGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(232, 116, 44, .6); }
+      50%      { box-shadow: 0 0 16px 5px rgba(232, 116, 44, .6); }
     }
     .berserk-btn[hidden] { display: none; }
     /* the 15 s window to go berserk, running out along the bottom of the button */
@@ -125,14 +132,14 @@
       content: '';
       position: absolute;
       left: 0; right: 0; bottom: 0;
-      height: 2px;
+      height: 3px;
       background: currentColor;
-      opacity: .7;
+      opacity: .8;
       transform-origin: left;
       animation: berserkWindow var(--window, 15s) linear both;
     }
     @keyframes berserkWindow { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-    .berserk-btn:hover:not(:disabled) { color: #fff; background: var(--berserk); border-color: var(--berserk); }
+    .berserk-btn:hover:not(:disabled) { color: #fff; background: #cc5a1f; border-color: var(--berserk); }
     /* public/berserk.svg as a mask, so it takes the text colour */
     .berserk-icon {
       display: inline-block;
@@ -142,10 +149,9 @@
       -webkit-mask: url(/berserk.svg) center / contain no-repeat;
       mask: url(/berserk.svg) center / contain no-repeat;
     }
-    /* Phones: solid, so it reads as the thing to tap. Bigger tap targets too. */
+    /* Phones: bigger tap targets */
     @media (max-width: 480px) {
       .action-btn { padding: 7px 12px; }
-      .berserk-btn { color: #fff; background: var(--berserk); border-color: var(--berserk); }
       .berserk-btn:active:not(:disabled) { transform: scale(.95); }
     }
     .draw-offer {
@@ -394,7 +400,7 @@
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.04em;
-      animation: badgeIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
+      animation: badgeIn .35s cubic-bezier(.34, 1.56, .64, 1) both, berserkGlow 2.2s ease-in-out .35s infinite;
     }
     .berserk-badge[hidden] { display: none; }
     .berserk-badge .berserk-icon { width: 11px; height: 11px; }
@@ -402,15 +408,17 @@
       from { opacity: 0; transform: scale(.5); }
       to   { opacity: 1; transform: none; }
     }
-    /* our clock halving: a quick punch in the berserk colour */
-    .match-clock.berserk-hit { animation: berserkHit .6s ease-out; }
+    /* our clock halving, as the helmet explodes: a hard punch in the berserk colour */
+    .match-clock.berserk-hit { animation: berserkHit .9s ease-out; }
     @keyframes berserkHit {
       0%   { transform: scale(1); }
-      25%  { transform: scale(1.18); color: var(--berserk); }
-      100% { transform: scale(1); }
+      15%  { transform: scale(1.45) rotate(-5deg); color: var(--berserk); }
+      35%  { transform: scale(1.25) rotate(4deg); color: var(--berserk); }
+      55%  { transform: scale(1.3) rotate(-2deg); color: var(--berserk); }
+      100% { transform: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .berserk-badge, .match-clock.berserk-hit { animation: none; }
+      .berserk-btn, .berserk-badge, .match-clock.berserk-hit { animation: none; }
     }
     .card-label.bot::after {            /* the bot logo, /bot.svg */
       content: '';
@@ -800,6 +808,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/tabPresence.js"></script>
 <script src="/berserkSound.js"></script>
+<script src="/berserkShow.js"></script>
 <script src="/duelDynamicUi.js"></script>
 <script src="/duelSocketEvents.js"></script>
 <script>
@@ -1298,6 +1307,7 @@ async function playUnmask(parts, disguise, botName) {
 function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_change, bot, bot_name }) {
   if (rating_change) ratingChange = rating_change; // a reconnect after it was saved
   gameOver = true;
+  berserkShow.stop();
   stopClock();
   setEmotesEnabled(false);
   if (reason === 'timeout') { clockDeadline = Date.now(); renderClock(); }
@@ -1593,23 +1603,45 @@ berserkBtn.addEventListener('click', () => {
   });
 });
 
+// The helmet show (berserkShow.js) with words on what just happened; the same words go to
+// screen readers. onImpact runs as it explodes.
+function announceBerserk({ mine, from, title, text, onImpact }) {
+  setStatus(`${title} ${text}`);
+  berserkSound.play(mine, berserkShow.IMPACT_MS);
+  berserkShow.play({ from, title, text, onImpact });
+}
+
 window.addEventListener('duel:anon:berserk', (e) => {
   if (gameOver) return;
+  const from = berserkBtn.getBoundingClientRect(); // before the badge hides the button
+  const halvedUntil = Date.now() + e.detail?.remaining_ms;
   showBerserkBadge('you');
-  startClock(e.detail?.remaining_ms);
-  const clock = document.getElementById('match-clock');
-  clock.classList.remove('berserk-hit');
-  void clock.offsetWidth; // restart the animation
-  clock.classList.add('berserk-hit');
-  berserkSound.play(true);
-  showToast(isRanked ? 'Berserk! Half the time, double the points' : 'Berserk! Half the time', 2200);
+  announceBerserk({
+    mine: true,
+    from,
+    title: 'Your time is cut in half!',
+    text: isRanked ? 'Win this and the rating points count double.' : 'Win this one for the glory.',
+    onImpact: () => {
+      if (gameOver) return;
+      startClock(halvedUntil - Date.now());
+      const clock = document.getElementById('match-clock');
+      clock.classList.remove('berserk-hit');
+      void clock.offsetWidth; // restart the animation
+      clock.classList.add('berserk-hit');
+    },
+  });
 });
 
 window.addEventListener('duel:anon:opp_berserk', () => {
   if (gameOver) return;
   showBerserkBadge('opp');
-  berserkSound.play(false);
-  showToast(`${oppDisplayName()} went berserk!`, 2000);
+  announceBerserk({
+    mine: false,
+    from: document.querySelector('.player-card.opp').getBoundingClientRect(),
+    title: `${oppDisplayName()} has half the time!`,
+    text: 'Yours stays the same.'
+        + (isRanked ? ' If they win, the rating points count double.' : ' They did it just for the glory.'),
+  });
 });
 
 window.addEventListener('duel:anon:out_of_time', () => {

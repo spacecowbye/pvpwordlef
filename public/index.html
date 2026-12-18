@@ -508,64 +508,75 @@
       animation: quipOut .2s ease-in both;
     }
 
-    /* Queue explainer: berserk and rating, in a quiet card under the quips */
+    /* Queue explainer: one neutral box under the quips. Tagline, then rated matches (green),
+       then berserk (orange); only the icons and numbers carry the colours */
     .queue-explainer {
-      width: min(360px, 100%);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding: 16px 18px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: #0b0b0b;
-      text-align: left;
+      width: min(440px, 100%);
+      padding: 18px 20px;
+      border: 2px solid #3a3a3c;
+      border-radius: 16px;
+      background: #0e0e0e;
       animation: fadeIn 0.5s ease 0.4s both;
     }
     .explainer-tag {
-      margin: 0;
+      margin: 0 0 16px;
       color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
       text-align: center;
+      text-wrap: balance;
     }
-    .explainer-item {
+    .explainer-row {
       display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 12px;
+      grid-template-columns: 40px 1fr;
+      gap: 14px;
       align-items: start;
+      padding-top: 16px;
+      border-top: 1px solid #2a2a2a;
+      text-align: left;
     }
+    .explainer-row[hidden] { display: none; }
+    .explainer-row.rated { align-items: center; padding-bottom: 16px; }
     .explainer-icon {
-      width: 28px; height: 28px;
+      width: 40px; height: 40px;
       display: grid;
       place-items: center;
-      border-radius: 8px;
+      border-radius: 11px;
+      background: #538d4e;
+      color: #fff;
     }
-    .explainer-icon svg { width: 16px; height: 16px; }
-    .explainer-item.berserk .explainer-icon {
-      background: rgba(232, 116, 44, 0.15);
-    }
-    .explainer-item.berserk .explainer-icon::before {   /* public/berserk.svg, in orange */
+    .explainer-icon svg { width: 24px; height: 24px; }
+    .berserk .explainer-icon { background: #e8742c; animation: helmetRattle 2.6s ease-in-out infinite; }
+    .berserk .explainer-icon::before {   /* public/berserk.svg, in white */
       content: '';
-      width: 17px; height: 17px;
-      background: #e8742c;
+      width: 26px; height: 26px;
+      background: #fff;
       -webkit-mask: url(/berserk.svg) center / contain no-repeat;
       mask: url(/berserk.svg) center / contain no-repeat;
     }
-    .explainer-item.rating .explainer-icon {
-      background: rgba(83, 141, 78, 0.18);
-      color: #6aaa64;
-    }
-    .explainer-item h2 {
-      margin: 0 0 2px;
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .explainer-item p {
-      margin: 0;
+    .explainer-row h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
+    .explainer-row p { margin: 0; color: #b5b0a8; font-size: 14px; line-height: 1.45; }
+    .explainer-row.rated p { color: var(--text); font-size: 16px; font-weight: 600; }
+    /* the rule as numbers. +20 is a new player beating an equal (src/ranked/elo.js) */
+    .explainer-demos { display: flex; flex-wrap: wrap; gap: 2px 22px; margin: 2px 0 4px; }
+    .explainer-demo {
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.45;
+      font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .explainer-demo b { display: inline-block; color: #f08a48; font-size: 20px; animation: demoPunch 2.6s ease-in-out infinite; }
+    .explainer-demo.points b { color: #6aaa64; }
+
+    @keyframes helmetRattle {
+      0%, 70%, 100% { transform: none; }
+      75%, 85%, 95% { transform: rotate(-9deg) scale(1.1); }
+      80%, 90%      { transform: rotate(9deg) scale(1.1); }
+    }
+    @keyframes demoPunch {
+      0%, 70%, 100% { transform: none; }
+      82%           { transform: scale(1.18); }
     }
 
     @keyframes quipPop {
@@ -580,7 +591,8 @@
 
     @media (prefers-reduced-motion: reduce) {
       .queue-quip.show .quip-text,
-      .queue-quip.leaving .quip-text { animation: none; }
+      .queue-quip.leaving .quip-text,
+      .berserk .explainer-icon, .explainer-demo b { animation: none; }
       .queue-quip.show .quip-text { opacity: 1; }
     }
 
@@ -736,23 +748,24 @@
         <p class="quip-text"></p>
       </div>
 
-      <!-- something to read while waiting: the two rules worth knowing before the duel -->
+      <!-- something to read while waiting: rated matches, then what berserk does to your rating -->
       <section class="queue-explainer" aria-label="How it works">
-        <p class="explainer-tag">Like online chess, but for Wordle.</p>
-        <div class="explainer-item berserk">
-          <span class="explainer-icon" aria-hidden="true"></span>
-          <div>
-            <h2>Berserk</h2>
-            <p>In the first 15 seconds, before your first guess, halve your own clock. Win a ranked game and you take double the rating points.</p>
-          </div>
-        </div>
-        <div class="explainer-item rating">
+        <p class="explainer-tag">Wordle, played like speed chess.</p>
+        <div class="explainer-row rated" id="explainer-rated">
           <span class="explainer-icon" aria-hidden="true">
             <svg viewBox="0 0 16 16"><path d="M1.5 12.5 6 8l3 3 5.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 4.5h4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
+          <p>Register to play rated matches and climb the leaderboard.</p>
+        </div>
+        <div class="explainer-row berserk">
+          <span class="explainer-icon" aria-hidden="true"></span>
           <div>
-            <h2>Rating</h2>
-            <p>Ranked games only, Elo style, starting at 800. Beat a stronger player to climb faster</p>
+            <h2>Go berserk for double the rating</h2>
+            <div class="explainer-demos" aria-hidden="true">
+              <span class="explainer-demo">8:00 → <b>4:00</b></span>
+              <span class="explainer-demo points">+20 → <b>+40</b></span>
+            </div>
+            <p>Cut your own clock in half, and a rated win earns twice the points. Press it in the first 15 seconds, before your first guess.</p>
           </div>
         </div>
       </section>
@@ -954,6 +967,20 @@
     showNote(note);
   }
 
+  // Play ranked while a ranked game we left is still on: back to that game
+  function rejoinGame({ room_id, user_id }) {
+    matched = true;
+    stopQuips();
+    localStorage.setItem('user_id', user_id);
+    localStorage.setItem('room_id', room_id);
+
+    let queueScreen = document.getElementById('queue-screen');
+    queueScreen.querySelector('.welcome-title').innerHTML = 'Game <span>still on</span>';
+    queueScreen.querySelector('.queue-subtitle').textContent = 'Taking you back';
+
+    window.location.href = `/duel/${room_id}`;
+  }
+
   async function startQueue(ranked) {
     if (queuing) return;
 
@@ -987,6 +1014,7 @@
       if (!queuing) return;
       if (err) return leaveQueue("Couldn't reach the server. Try again.");
       if (res?.ok) return;
+      if (res?.reason === 'rejoin') return rejoinGame(res);
 
       const notes = {
         signed_out: 'Your sign-in expired. Sign in again to play ranked.',
@@ -1020,6 +1048,13 @@
 
     playButton.classList.toggle('secondary', !!user);
     document.getElementById('ranked-hint').hidden = !!user || !auth;
+
+    // waiting screen: no point asking someone to register twice, or when sign-in is off
+    const ratedLine = document.getElementById('explainer-rated');
+    ratedLine.hidden = !user && !auth;
+    ratedLine.querySelector('p').textContent = user
+      ? 'Win rated matches to climb the leaderboard.'
+      : 'Register to play rated matches and climb the leaderboard.';
 
     const accountId = user?.id ?? null;
 

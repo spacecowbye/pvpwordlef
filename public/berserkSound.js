@@ -1,8 +1,10 @@
-// "Berserk" sound, about 0.4s, made with Web Audio (no sound file to load or license).
-// In the spirit of lichess's sounds: short, soft and woody rather than loud.
+// "Berserk" sound, made with Web Audio (no sound file to load or license).
+// In the spirit of lichess's sounds: soft and woody rather than loud.
+//   charge: a low rumble building up while the helmet floats (berserkShow.js)
 //   whoosh: a band of noise sweeping down, the charge
 //   thump:  a low sine dropping in pitch, the landing
 //   knock:  a wooden clack on top of the thump, like a piece set down hard
+//   boom:   a longer, deeper tail after the thump, the explosion
 //
 // Browsers only allow sound after the person has interacted with the page, so the
 // duel page calls unlock() on its first tap or key press; play() works after that,
@@ -58,6 +60,38 @@
     src.stop(t + dur + 0.02);
   }
 
+  // Rises for dur seconds, then cuts off as the thump lands
+  function charge(out, t, dur) {
+    let src = ctx.createBufferSource();
+    src.buffer = getNoise();
+    src.loop = true;
+    let low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.setValueAtTime(90, t);
+    low.frequency.exponentialRampToValueAtTime(900, t + dur);
+    let gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.2, t + dur);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+    src.connect(low).connect(gain).connect(out);
+    src.start(t);
+    src.stop(t + dur + 0.07);
+  }
+
+  function boom(out, t) {
+    let src = ctx.createBufferSource();
+    src.buffer = getNoise();
+    let low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.setValueAtTime(1100, t);
+    low.frequency.exponentialRampToValueAtTime(70, t + 0.6);
+    let gain = ctx.createGain();
+    envelope(gain, t, 0.4, 0.005, 0.65);
+    src.connect(low).connect(gain).connect(out);
+    src.start(t);
+    src.stop(t + 0.7);
+  }
+
   function thump(out, t) {
     let osc = ctx.createOscillator();
     osc.type = 'sine';
@@ -96,7 +130,8 @@
   }
 
   // mine: our own berserk is a touch louder than the opponent's
-  function play(mine = true) {
+  // impactMs: when the hit lands, to match the explosion on screen; 0 = no build-up
+  function play(mine = true, impactMs = 0) {
     if (!ctx || ctx.state !== 'running') return;
     try {
       let out = ctx.createGain();
@@ -105,10 +140,13 @@
       out.connect(limiter).connect(ctx.destination);
 
       let t = ctx.currentTime + 0.02;
-      whoosh(out, t, 0.16);
-      thump(out, t + 0.14);
-      knock(out, t + 0.14, 560, 1);
-      knock(out, t + 0.22, 470, 0.45); // a softer bounce
+      let hit = t + Math.max(0.14, impactMs / 1000);
+      if (impactMs > 400) charge(out, t, hit - t);
+      whoosh(out, hit - 0.14, 0.16);
+      thump(out, hit);
+      boom(out, hit);
+      knock(out, hit, 560, 1);
+      knock(out, hit + 0.08, 470, 0.45); // a softer bounce
     } catch (err) {
       // no sound, the game works the same
     }

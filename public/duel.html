@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>PvPWordle — Arena</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
     :root {
       --bg:             #000;
@@ -964,7 +965,8 @@ function handleKey(key) {
   // after the tab was in the background); dropping keys there lost letters.
   // Our own row can't move under us: waitingForServer holds input until our
   // reveal has finished and currentRow has advanced.
-  if (gameOver || outOfAttempts || outOfTime || !gameStarted || connectionLost || resumePending || modalOpen) return;
+  // No typing until the match clock is actually running (clockInterval is set by startClock)
+  if (gameOver || outOfAttempts || outOfTime || !gameStarted || clockInterval === null || connectionLost || resumePending || modalOpen) return;
   let k = key.toUpperCase();
   if (k === 'ENTER')     { submitGuess(); return; }
   if (k === 'BACKSPACE') { deleteLetter(); return; }
@@ -993,7 +995,7 @@ document.getElementById('keyboard').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (!gameStarted) return;
+  if (!gameStarted || clockInterval === null) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   let key = e.key === 'Backspace' ? 'BACKSPACE'
             : e.key === 'Enter'     ? 'ENTER'

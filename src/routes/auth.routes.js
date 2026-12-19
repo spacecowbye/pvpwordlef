@@ -7,6 +7,7 @@
 //   POST  /api/auth/google         { credential }        -> { user, created }  (+ session cookie)
 //   POST  /api/auth/logout                               -> { ok }
 //   GET   /api/leaderboard                               -> { players, you, min_games }
+//         ?bots=1 ranks the bots too (players with bot: true)
 //
 // Without DATABASE_URL every route but /api/me answers 503 and the pages hide sign-in.
 import express from "express";
@@ -174,12 +175,13 @@ router.post("/api/auth/logout", requireDb, sameOriginJson, async (req, res) => {
 });
 
 router.get("/api/leaderboard", requireDb, loadUser, async (req, res) => {
-    const players = await getLeaderboard({ limit : LEADERBOARD_SIZE, minGames : LEADERBOARD_MIN_GAMES });
+    const bots = req.query.bots === "1";
+    const players = await getLeaderboard({ limit : LEADERBOARD_SIZE, minGames : LEADERBOARD_MIN_GAMES, bots });
     const you = req.user ? {
         username : req.user.username,
         rating : req.user.rating,
         games : req.user.games,
-        rank : await getRank(req.user, LEADERBOARD_MIN_GAMES),
+        rank : await getRank(req.user, LEADERBOARD_MIN_GAMES, { bots }),
     } : null;
     res.json({ ok : true, players, you, min_games : LEADERBOARD_MIN_GAMES });
 });

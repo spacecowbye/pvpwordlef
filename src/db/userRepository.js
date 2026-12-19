@@ -115,23 +115,31 @@ export async function renameUser(id, rawName){
     }
 }
 
-// Top players by rating, among those with at least minGames ranked games
-export async function getLeaderboard({ limit, minGames }){
+// Everyone who can be on the leaderboard. Bots ($2) are in their own table.
+const RANKED_PLAYERS = `(
+    SELECT id, username, rating, games, wins, losses, draws, false AS bot FROM users WHERE games >= $1
+    UNION ALL
+    SELECT id, name, rating, games, wins, losses, draws, true FROM bots WHERE games >= $1 AND $2::boolean
+) AS players`;
+
+// Top players by rating, among those with at least minGames ranked games.
+// bots: rank the bots among them too.
+export async function getLeaderboard({ limit, minGames, bots = false }){
     const { rows } = await query(
-        `SELECT username, rating, games, wins, losses, draws,
+        `SELECT username, rating, games, wins, losses, draws, bot,
                 (rank() OVER (ORDER BY rating DESC))::int AS rank
-         FROM users WHERE games >= $1
-         ORDER BY rating DESC, games DESC, id
-         LIMIT $2`,
-        [minGames, limit]);
+         FROM ${RANKED_PLAYERS}
+         ORDER BY rating DESC, games DESC, bot, id
+         LIMIT $3`,
+        [minGames, bots, limit]);
     return rows;
 }
 
 // This player's place on the leaderboard, or null if they haven't played enough
-export async function getRank(user, minGames){
+export async function getRank(user, minGames, { bots = false } = {}){
     if(user.games < minGames) return null;
     const { rows } = await query(
-        "SELECT count(*)::int + 1 AS rank FROM users WHERE games >= $1 AND rating > $2",
-        [minGames, user.rating]);
+        `SELECT count(*)::int + 1 AS rank FROM ${RANKED_PLAYERS} WHERE rating > $3`,
+        [minGames, bots, user.rating]);
     return rows[0].rank;
 }

@@ -373,7 +373,7 @@ function injectStyles() {
         font-size: 13px;
         letter-spacing: 0.04em;
     }
-    .pvp-dialog-note .up   { color: #8cc084; }
+    .pvp-dialog-note .up, .pvp-bot-rating .up { color: #8cc084; }
     /* bot games: who it was, and a button to copy an invite link */
     .pvp-bot-note {
         display: flex;
@@ -429,6 +429,13 @@ function injectStyles() {
         font-weight: 700;
         letter-spacing: 0.02em;
     }
+    .pvp-bot-rating {                   /* ranked, against a bot: "Rating 816 (+16)" */
+        margin-top: 8px;
+        color: var(--text);
+        font-family: monospace;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+    }
     .pvp-bot-line {
         margin-top: 6px;
         color: var(--muted);
@@ -453,7 +460,7 @@ function injectStyles() {
     .pvp-copy-btn:hover { border-color: #555; }
     .pvp-copy-btn.done { background: var(--green); border-color: var(--green); }
     .pvp-copy-btn:focus-visible { outline: 2px solid rgba(244, 240, 234, 0.35); outline-offset: 2px; }
-    .pvp-dialog-note .down { color: #e57373; }
+    .pvp-dialog-note .down, .pvp-bot-rating .down { color: #e57373; }
 
     .pvp-answer {
         display: flex;

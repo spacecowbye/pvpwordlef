@@ -88,6 +88,11 @@ test("the board has at least six places, with a quip in each empty one", () => {
     }
     assert.equal(count(board(9, "P7"), /you-tag/g), 1);
 
+    // bots carry the bot logo, and one sharing your name isn't you
+    const withBot = leaderboardView.board([{ ...player(1), bot : true }, player(2)], { minGames : 5, me : "P1" });
+    assert.equal(count(withBot, /alt="Bot"/g), 1);
+    assert.equal(count(withBot, /you-tag/g), 0);
+
     // a tie for first: both look like first place
     const tie = leaderboardView.board([player(1), { ...player(1), username : "Q" }], { minGames : 5 });
     assert.equal(count(tie, /rank-1\b/g), 2);

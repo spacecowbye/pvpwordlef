@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pattern, chooseGuess, filterCandidates, thinkMs, skillForRating, ANSWERS } from "../src/bot/botSolver.js";
+import { pattern, chooseGuess, filterCandidates, thinkMs, isNearlySolved, ANSWERS } from "../src/bot/botSolver.js";
 
 // what the server accepts as a guess
 const ALLOWED = new Set(readFileSync(new URL("../src/utils/allowedWords.txt", import.meta.url), "utf8")
@@ -56,9 +56,10 @@ test("strength: strong nearly always solves, average plays like a person, weak m
     const strong = stats(0.9);
     const average = stats(0.5);
     const weak = stats(0.15);
-    assert.ok(strong.solveRate > 0.97, `strong solve rate ${strong.solveRate}`);
-    assert.ok(average.solveRate > 0.88 && average.solveRate < 0.98, `average solve rate ${average.solveRate}`);
-    assert.ok(average.avgGuesses > 3.8 && average.avgGuesses < 4.3, `average guesses ${average.avgGuesses}`);
+    assert.ok(strong.solveRate > 0.99, `strong solve rate ${strong.solveRate}`);
+    assert.ok(strong.avgGuesses < 3.5, `strong guesses ${strong.avgGuesses}`);
+    assert.ok(average.solveRate > 0.96, `average solve rate ${average.solveRate}`);
+    assert.ok(average.avgGuesses > 3.6 && average.avgGuesses < 4, `average guesses ${average.avgGuesses}`);
     assert.ok(weak.solveRate < 0.88, `weak solve rate ${weak.solveRate}`);
     assert.ok(weak.avgGuesses > strong.avgGuesses + 0.5, `weak ${weak.avgGuesses} vs strong ${strong.avgGuesses}`);
 });
@@ -84,9 +85,21 @@ test("thinking time: quick opener, slower at low skill", () => {
     assert.ok(thinkMs(0.2, 2, mid) > thinkMs(0.9, 2, mid));
 });
 
-test("ranked skill: even at 800, clamped at the ends", () => {
-    assert.equal(skillForRating(800), 0.5);
-    assert.ok(skillForRating(1000) > 0.5);
-    assert.equal(skillForRating(3000), 0.9);
-    assert.equal(skillForRating(0), 0.15);
+test("tells look-alike words apart with one probe, but goes for the win when hurried", () => {
+    const history = [{ guess : "eight", pat : pattern("eight", "night") }];
+    const fits = filterCandidates(ANSWERS, "eight", history[0].pat);
+    assert.ok(fits.length >= 4, `${fits}`);
+    const random = () => 0.5;
+    const groups = (guess) => new Set(fits.map(w => pattern(guess, w))).size;
+    const probe = chooseGuess(history, 1, random);
+    assert.ok(groups(probe) > Math.max(...fits.map(groups)), probe);
+    assert.ok(fits.includes(chooseGuess(history, 1, random, { hurry : true })));
+    assert.ok(thinkMs(0.5, 2, random, { hurry : true }) < thinkMs(0.5, 2, random));
+});
+
+test("knows when the opponent is nearly there", () => {
+    assert.ok(isNearlySolved("ggg-g"));
+    assert.ok(isNearlySolved("gyygg"));
+    assert.ok(!isNearlySolved("ggg--"));
+    assert.ok(!isNearlySolved("yyyyy"));
 });

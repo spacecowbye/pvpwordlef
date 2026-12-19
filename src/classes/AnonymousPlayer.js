@@ -20,6 +20,7 @@ export class AnonymousPlayer {
         // ranked only (ranked/ratingService.createRankedPlayer): the account and its rating at queue time
         this.account_id = null;
         this.rating = null;
+        this.bot_id = null; // ranked bots only: their row in the bots table (src/bot/botPlayer.js)
         this.attemptCount = 0;
         this.attempts = [];
     }

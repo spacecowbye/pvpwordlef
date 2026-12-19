@@ -632,7 +632,7 @@
       /* Tiles fit both the width (room for the arrows) and the height (room for keyboard + names) */
       :root {
         --tile-gap: 4px;
-        --tile: clamp(36px, min(calc((100vw - 100px) / 5), calc((100dvh - 405px) / 6)), 58px);
+        --tile: clamp(36px, min(calc((100vw - 100px) / 5), calc((100dvh - 392px) / 6)), 58px);
       }
       .shell {
         padding: 8px;
@@ -641,8 +641,9 @@
       }
       .topbar { padding: 2px 2px; }
       .arena { row-gap: 10px; }
-      .taunt-btn { height: 30px; font-size: 12px; border-radius: 8px; }
-      .taunt-btn.emoji { height: 32px; font-size: 17px; }
+      .taunts, .taunt-row { gap: 4px; }
+      .taunt-btn { height: 24px; font-size: 11px; border-radius: 7px; }
+      .taunt-btn.emoji { height: 26px; font-size: 15px; }
       .main { padding: 10px 0 0; gap: 10px; justify-content: space-between; }
       #game-content { gap: 12px; width: 100%; flex: 1; justify-content: space-between; }
       .row-arrow { border-top-width: 6px; border-bottom-width: 6px; }
@@ -660,14 +661,13 @@
     /* Short phones (e.g. iPhone SE with Safari's bars): tighten everything so the
        taunt strip and the whole keyboard still fit without scrolling */
     @media (max-width: 480px) and (max-height: 620px) {
-      :root { --tile: clamp(30px, min(calc((100vw - 100px) / 5), calc((100dvh - 405px) / 6)), 58px); }
+      :root { --tile: clamp(30px, min(calc((100vw - 100px) / 5), calc((100dvh - 397px) / 6)), 58px); }
       .main { padding-top: 4px; }
       #game-content { gap: 8px; }
       .arena { row-gap: 8px; }
       .match-clock { font-size: 26px; }
-      .taunts, .taunt-row { gap: 4px; }
-      .taunt-btn { height: 26px; font-size: 11px; }
-      .taunt-btn.emoji { height: 28px; font-size: 15px; }
+      .taunt-btn { height: 22px; }
+      .taunt-btn.emoji { height: 24px; font-size: 14px; }
       #keyboard { gap: 7px; }
       .key { height: 48px; }
     }
@@ -1123,7 +1123,8 @@ function ratingNoteHtml(change) {
 }
 
 function renderRatingNote() {
-  const el = document.querySelector('[data-modal-note]');
+  // against a bot the note also holds the reveal, so the rating has its own line in it
+  const el = document.querySelector('[data-rating-note]') || document.querySelector('[data-modal-note]');
   if (el) el.innerHTML = ratingNoteHtml(ratingChange);
 }
 
@@ -1134,12 +1135,11 @@ window.addEventListener('duel:ranked:rating', (e) => {
 
 // Final result from the server, shown after the last reveal has finished
 // Bot games: the opponent looked human all game. Now the reveal: its card flips to its
-// real bot nickname with the bot logo, and the result says so (unrated) and asks the
+// real bot nickname with the bot logo, and the result says so and asks the
 // player to invite friends instead.
 function revealBot(disguise, botName) {
   const card = document.querySelector('.player-card.opp');
   const label = card.querySelector('.card-label');
-  delete cardRatings['opp-name']; // the made-up ranked rating goes with the disguise
   card.classList.add('revealing');
   setTimeout(() => {
     label.textContent = 'Bot';
@@ -1154,7 +1154,7 @@ const BOT_HEADLINES = {
   draw: 'You drew with a bot.',
 };
 
-function renderBotNote(disguise, botName, outcome) {
+function renderBotNote(disguise, botName, outcome, ranked) {
   const el = document.querySelector('[data-modal-note]');
   if (!el) return;
   el.className = 'pvp-bot-note';
@@ -1206,6 +1206,12 @@ function renderBotNote(disguise, botName, outcome) {
   });
 
   rest.append(head, line, button);
+  if (ranked) {
+    const rating = document.createElement('span');
+    rating.className = 'pvp-bot-rating';
+    rating.setAttribute('data-rating-note', '');
+    head.after(rating);
+  }
   el.append(unmask, rest);
   playUnmask({ tag, name, logo, rest }, disguise, botName || 'a bot');
 }
@@ -1360,12 +1366,12 @@ function showGameOver({ outcome, reason, answer, opponent_name, ranked, rating_c
     note: ranked || bot ? ' ' : undefined,
     buttonText: 'Back home',
   });
-  if (ranked) renderRatingNote();
   if (bot) {
     const disguise = opponent_name || document.getElementById('opp-name').textContent.replace(/ · \d+$/, '');
     revealBot(disguise, bot_name);
-    renderBotNote(disguise, bot_name, tone);
+    renderBotNote(disguise, bot_name, tone, ranked);
   }
+  if (ranked) renderRatingNote();
   return modal.then(() => { window.location.href = '/'; });
 }
 

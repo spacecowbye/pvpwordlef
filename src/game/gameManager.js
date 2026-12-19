@@ -221,7 +221,7 @@ class GameManager{
             outcome : winner === null ? "draw" : (winner === user_id ? "win" : "lose"),
             reason : gameState.end_reason,
             answer : gameState.WORDLE_ANSWER,
-            ranked : gameState.mode === "ranked" && !gameState.vsBot,
+            ranked : gameState.mode === "ranked",
             bot : gameState.vsBot,
             bot_name : gameState.vsBot ? gameState.botName : null, // the reveal
             // null until the result is saved (a moment after the game ends)

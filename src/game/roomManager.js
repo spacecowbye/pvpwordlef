@@ -113,9 +113,8 @@ class RoomManager{
             you : me?.username ?? "You",
             opponent : them?.username ?? "Opponent",
         };
-        // ranked: both ratings as they were when the game was made. A bot opponent
-        // shows a made-up rating near the player's, so nothing gives it away mid-game
-        // (the game is still unrated; game_over reveals the bot).
+        // ranked: both ratings as they were when the game was made. A bot
+        // shows its own rating under a made-up name; game_over reveals who it is.
         if(room.mode === "ranked"){
             names.ranked = true;
             names.you_rating = me?.rating ?? null;

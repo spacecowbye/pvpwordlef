@@ -11,6 +11,8 @@ import { config } from "./config/config.js";
 import { dbEnabled } from "./db/pool.js";
 import { migrate } from "./db/migrate.js";
 import { deleteExpiredSessions } from "./auth/sessions.js";
+import { syncBots } from "./db/botRepository.js";
+import { ROSTER } from "./bot/roster.js";
 import "./ranked/ratingService.js"; // applies Elo when a ranked duel ends
 
 
@@ -38,6 +40,7 @@ app.use(serveNotFound); // last: everything above gets its chance first
 // accounts: bring the database schema up to date before taking any traffic
 if(dbEnabled){
   await migrate();
+  await syncBots(ROSTER);
   logger.info(`Database ready`);
   const sweepSessions = () => deleteExpiredSessions()
     .then(n => n && logger.info(`Removed ${n} expired sessions`))

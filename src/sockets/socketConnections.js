@@ -107,7 +107,7 @@ export const registerSocketHandlers = (io) => {
             // ranked: the rating change follows as duel:ranked:rating once it's saved
             const room = roomManager.roomIdToRoomMapping.get(payload.room_id);
             const bot = !!room?.vsBot;
-            const ranked = room?.mode === "ranked" && !bot;
+            const ranked = room?.mode === "ranked";
             // bot: the reveal. Until now the bot looked like any other player
             const bot_name = bot ? room.botName : null;
             socketPlayer.emit(`duel:anon:game_over`, { outcome, reason, answer, opponent_name, ranked, bot, bot_name });

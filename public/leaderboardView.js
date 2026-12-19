@@ -20,14 +20,17 @@ globalThis.leaderboardView = (() => {
   const record = (p) => `${Number(p.wins)}W ${Number(p.losses)}L ${Number(p.draws)}D`;
   const youTag = (mine) => (mine ? ' <span class="you-tag">You</span>' : '');
 
+  const isMe = (p, me) => !p.bot && p.username === me;
+  const botTag = (p) => (p.bot ? ' <img class="bot-tag" src="/bot.svg" alt="Bot" title="Bot" width="18" height="18">' : '');
+
   // pos: where it stands (2nd left, 1st middle, 3rd right). rank: how it looks, so a tie looks like a tie.
   function podiumSpot(p, pos, me, minGames) {
     const rank = p ? p.rank : pos;
-    const mine = !!p && p.username === me;
+    const mine = !!p && isMe(p, me);
     const word = [...WORDS[rank]].map(letter => `<i>${letter}</i>`).join('');
     const who = p
       ? `<span class="tile" aria-hidden="true">${escapeHtml(p.username[0].toUpperCase())}</span>
-        <span class="name">${escapeHtml(p.username)}${youTag(mine)}</span>
+        <span class="name">${escapeHtml(p.username)}${botTag(p)}${youTag(mine)}</span>
         <span class="rating">${Number(p.rating)}</span>
         <span class="record">${record(p)}</span>`
       : `<span class="tile" aria-hidden="true">?</span>
@@ -43,9 +46,9 @@ globalThis.leaderboardView = (() => {
     if (!p) {
       return `<li class="row open"><span class="row-rank">${place}</span><span class="quip">${quip(place, minGames)}</span></li>`;
     }
-    const mine = p.username === me;
+    const mine = isMe(p, me);
     return `<li class="row${mine ? ' me' : ''}"><span class="row-rank">${Number(p.rank)}</span>
-        <span class="row-who"><span class="name">${escapeHtml(p.username)}${youTag(mine)}</span><span class="record">${record(p)}</span></span>
+        <span class="row-who"><span class="name">${escapeHtml(p.username)}${botTag(p)}${youTag(mine)}</span><span class="record">${record(p)}</span></span>
         <span class="rating">${Number(p.rating)}</span></li>`;
   }
 
@@ -78,7 +81,7 @@ globalThis.leaderboardView = (() => {
     let line = `Rated ${Number(you.rating)}.`;
     if (you.rank === 1) {
       line = players.length > 1 ? 'Everyone below wants your spot.' : "It's quiet up here. Too quiet.";
-    } else if (players.some(p => p.username === you.username)) {
+    } else if (players.some(p => isMe(p, you.username))) {
       const next = players.filter(p => p.rating > you.rating).at(-1);
       const gap = next ? next.rating - you.rating : 0;
       if (next) line = `${gap} point${gap === 1 ? '' : 's'} behind ${escapeHtml(next.username)}.`;

@@ -9,7 +9,7 @@
 //   draw offered + accepted -> draw
 //   game never started      -> void, no rating change (no-show, or left before the start).
 //                              Those never reach finishGame, so they never get here.
-//   against a bot           -> unrated (src/bot/), even when it came from the ranked queue
+//   against a bot           -> the same, and the bot's own rating changes too (src/bot/)
 //   winner went berserk     -> both players' rating change is doubled (gameManager.berserk)
 import { Logger } from "../utils/logger.js";
 import gameManager, { gameManagerEvents } from "../game/gameManager.js";
@@ -81,12 +81,12 @@ const SCORE = { win : 1, draw : 0.5, loss : 0 };
 async function applyRankedResult({ room_id, winner_user_id, reason }){
     const room = roomManager.roomIdToRoomMapping.get(room_id);
     const game = gameManager.roomIdToGameStateMap.get(room_id);
-    if(!room || !game || room.mode !== "ranked" || room.vsBot || game.ratingRecorded) return;
+    if(!room || !game || room.mode !== "ranked" || game.ratingRecorded) return;
     game.ratingRecorded = true;
 
     const players = game.players;
-    if(players.length !== 2 || players.some(p => !p.account_id)){
-        logger.error(`Ranked room ${room_id} doesn't have two signed-in players, not rating it`);
+    if(players.length !== 2 || players.some(p => !p.account_id && !p.bot_id)){
+        logger.error(`Ranked room ${room_id} has a player with no account, not rating it`);
         return;
     }
     const result = (p) => winner_user_id === null ? "draw" : (winner_user_id === p.user_id ? "win" : "loss");
@@ -98,15 +98,15 @@ async function applyRankedResult({ room_id, winner_user_id, reason }){
         reason,
         multiplier,
         answer : game.WORDLE_ANSWER,
-        players : players.map(p => ({ account_id : p.account_id, score : SCORE[result(p)], guesses : [...p.attempts] })),
+        players : players.map(p => ({ account_id : p.account_id, bot_id : p.bot_id, score : SCORE[result(p)], guesses : [...p.attempts] })),
     });
     if(!changes) return; // already recorded
 
     game.ratingChanges = {};
-    for(const p of players){
-        const change = changes.get(p.account_id);
+    for(const [i, p] of players.entries()){
+        const change = changes[i];
         game.ratingChanges[p.user_id] = change;
-        logger.info(`Account ${p.account_id}: ${change.before} -> ${change.after} (${result(p)}, room ${room_id})`);
+        logger.info(`${p.bot_id ? `Bot ${p.bot_id}` : `Account ${p.account_id}`}: ${change.before} -> ${change.after} (${result(p)}, room ${room_id})`);
         userService.userIdToSocketMap.get(p.user_id)?.emit(`duel:ranked:rating`, change);
     }
 }

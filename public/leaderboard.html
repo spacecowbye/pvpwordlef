@@ -103,6 +103,23 @@
       display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--text); color: #000;
       font-size: 12px; font-weight: 700; line-height: 1.4; vertical-align: 1px;
     }
+    .bot-tag { width: 18px; height: 18px; vertical-align: -3px; }
+    .bots-toggle {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: fit-content;
+      min-height: 44px; margin: 0 0 12px auto; color: #b5b0a8; font-size: 15px; cursor: pointer;
+    }
+    .bots-toggle[hidden] { display: none; }
+    .bots-toggle input {
+      appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0;
+      border-radius: 12px; background: #6f6c68; cursor: pointer; transition: background .15s;
+    }
+    .bots-toggle input::before {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fff; transition: transform .15s;
+    }
+    .bots-toggle input:checked { background: var(--green); }
+    .bots-toggle input:checked::before { transform: translateX(16px); }
+    @media (prefers-reduced-motion: reduce) { .bots-toggle input, .bots-toggle input::before { transition: none; } }
     .rating { font-weight: 700; font-variant-numeric: tabular-nums; }
     .spot .rating { margin-top: 4px; color: var(--c-text); font-size: 24px; line-height: 1.2; }
     .record { word-spacing: 3px; color: var(--muted); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; }
@@ -167,6 +184,7 @@
       <p class="lede">Everyone starts at 800. Play five ranked games to get on the board.</p>
     </div>
     <div class="you" id="you-box" hidden></div>
+    <label class="bots-toggle" id="bots-toggle">Show bots <input type="checkbox" role="switch" id="show-bots"></label>
     <div id="board"><p class="empty">Loading…</p></div>
   </main>
 </div>
@@ -176,6 +194,16 @@
 <script>
   const board = document.getElementById('board');
   const youBox = document.getElementById('you-box');
+
+  const showBots = document.getElementById('show-bots');
+
+  // Off until you turn it on; remembered on this device
+  const BOTS_KEY = 'leaderboardShowBots';
+  try { showBots.checked = localStorage.getItem(BOTS_KEY) === '1'; } catch { /* storage blocked */ }
+  showBots.addEventListener('change', () => {
+    try { localStorage.setItem(BOTS_KEY, showBots.checked ? '1' : '0'); } catch { /* storage blocked */ }
+    refresh();
+  });
 
   // The strip above the board: your rank, or how to get one. Hidden when sign-in is off.
   function renderYou(you, players, minGames) {
@@ -187,16 +215,21 @@
     if (signIn) signIn.onclick = () => account.openSignIn();
   }
 
+  let latest = 0; // flipping the switch quickly: only the last answer counts
   async function refresh() {
+    const request = ++latest;
     try {
-      const res = await fetch('/api/leaderboard', { credentials: 'same-origin' });
+      const res = await fetch(`/api/leaderboard${showBots.checked ? '?bots=1' : ''}`, { credentials: 'same-origin' });
       const data = await res.json();
+      if (request !== latest) return;
       if (!res.ok || !data.ok) throw new Error(data.msg || `HTTP ${res.status}`);
       board.innerHTML = leaderboardView.board(data.players, { minGames: data.min_games, me: data.you?.username });
       renderYou(data.you, data.players, data.min_games);
     } catch (err) {
+      if (request !== latest) return;
       console.error('Leaderboard failed:', err);
       if (board.querySelector('.podium')) return; // keep the board the server sent
+      document.getElementById('bots-toggle').hidden = true;
       const p = document.createElement('p');
       p.className = 'empty';
       p.setAttribute('role', 'alert');

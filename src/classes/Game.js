@@ -40,7 +40,7 @@ export class Game{
         this.berserk = {};
         this.room_id = Room.room_id;
         this.mode = Room.mode;            // "casual" | "ranked"
-        this.vsBot = !!Room.vsBot;        // bot games are never rated
+        this.vsBot = !!Room.vsBot;        // one seat is a bot
         this.botName = Room.botName ?? null; // the bot's real nickname, revealed at the end
         this.ratingChanges = null;        // ranked only, once saved: { [user_id]: { before, after, delta } }
         this.players = Room.players;

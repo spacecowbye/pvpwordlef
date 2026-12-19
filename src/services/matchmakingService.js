@@ -5,7 +5,7 @@ import { getStringForRedis,getObjectFromRedisString } from "../utils/redisUtils.
 import userService from "./userService.js";
 import roomManager from "../game/roomManager.js";
 import { pairByRating } from "../ranked/pairing.js";
-import { createBotMatch, BOT_FILL_MS } from "../bot/botPlayer.js";
+import { createBotMatch, findRankedBot, BOT_FILL_MS } from "../bot/botPlayer.js";
 
 const filename = import.meta.url;
 const logger = new Logger(filename);
@@ -186,9 +186,12 @@ const runRankedMatchmaking = async() => {
 const fillWithBots = async( queueKey, mode ) => {
     const waiting = await redis.zrangebyscore(queueKey, "-inf", Date.now() - BOT_FILL_MS);
     for(const raw of waiting){
+        const player = getObjectFromRedisString(raw);
+        // before leaving the queue: if the database is down they stay in it for the next pass
+        const rankedBot = mode === "ranked" ? await findRankedBot(player) : null;
         // zrem result: only one pass may take them out (they might also be leaving)
         if(!(await redis.zrem(queueKey, raw))) continue;
-        const room = createBotMatch(getObjectFromRedisString(raw), mode);
+        const room = createBotMatch(player, mode, rankedBot);
         if(!room) continue;
         matchmakingEvents.emit("matchmaking:anon:match_found", roomManager.getRoomPayloadForClient(room));
     }

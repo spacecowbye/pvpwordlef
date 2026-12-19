@@ -32,12 +32,13 @@ function render(page) {
     });
 }
 
-export function sendPage(res, page) {
+// fill(html), if given, adds this request's data; its result is never cached here
+export function sendPage(res, page, fill) {
     let html = CACHE ? rendered.get(page) : undefined;
     if (html === undefined) {
         html = render(page);
         if (CACHE) rendered.set(page, html);
     }
     res.set("Cache-Control", "no-cache");
-    res.type("html").send(html);
+    res.type("html").send(fill ? fill(html) : html);
 }

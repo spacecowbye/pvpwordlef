@@ -5,6 +5,7 @@ import fs from "node:fs";
 import express from "express";
 import gameRouter from "../src/routes/duel.routes.js";
 import { serveNotFound } from "../src/controllers/game.controller.js";
+import { fillLeaderboard } from "../src/ranked/leaderboard.js";
 
 const read = (file) => fs.readFileSync(new URL(`../public/${file}`, import.meta.url), "utf8");
 const count = (html, re) => (html.match(re) ?? []).length;
@@ -60,4 +61,24 @@ test("every sign-in field and the dialog have a name for screen readers", () => 
     for(const [, props] of inputs) assert.match(props, /'aria-label': '/);
     assert.match(js, /'aria-labelledby': 'acct-dialog-title'/);
     assert.equal(count(js, /el\('h2', \{ id: 'acct-dialog-title' \}/g), count(js, /el\('h2'/g));
+});
+
+test("home page heading reads as separate words without CSS", () => {
+    const h1 = /<h1[\s\S]*?<\/h1>/.exec(read("index.html"))[0];
+    assert.equal(h1.replace(/<[^>]+>/g, "").trim().replace(/\s+/g, " "), "player vs player WORDLE");
+});
+
+test("leaderboard rows are in the HTML the server sends, escaped", () => {
+    const page = read("leaderboard.html");
+    const player = { rank : 1, username : "<b>$& O'Neil", rating : 892, wins : 6, losses : 1, draws : 0 };
+    const html = fillLeaderboard(page, [player]);
+    assert.doesNotMatch(html, /Loading…/);
+    assert.ok(html.includes('<tr class="top-1"><td class="rank">1</td><td class="name">&#60;b&#62;$&#38; O&#39;Neil</td><td class="num rating">892</td>'));
+    assert.match(fillLeaderboard(page, []), /<div id="board"[^>]*><p class="empty">Nobody has played/);
+});
+
+test("Google Fonts links use the wght@ syntax", () => {
+    for(const file of fs.readdirSync(new URL("../public/", import.meta.url)).filter(f => f.endsWith(".html"))){
+        assert.doesNotMatch(read(file), /fonts\.googleapis\.com[^"]*wght=/, file);
+    }
 });

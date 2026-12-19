@@ -21,13 +21,10 @@ import { verifyGoogleIdToken, googleLoginEnabled } from "../auth/google.js";
 import {
     signInWithEmail, signInWithGoogle, renameUser, toPublicUser, getLeaderboard, getRank,
 } from "../db/userRepository.js";
+import { LEADERBOARD_SIZE, LEADERBOARD_MIN_GAMES } from "../ranked/leaderboard.js";
 
 const logger = new Logger(import.meta.url);
 const router = express.Router();
-
-export const LEADERBOARD_SIZE = 100;
-// fewer ranked games than this and you're not on the board yet
-export const LEADERBOARD_MIN_GAMES = 5;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

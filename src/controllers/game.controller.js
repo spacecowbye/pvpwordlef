@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { sendPage } from "../utils/pageVersioning.js";
 import partyManager from "../party/partyManager.js";
+import { dbEnabled } from "../db/pool.js";
+import { getLeaderboard } from "../db/userRepository.js";
+import { LEADERBOARD_SIZE, LEADERBOARD_MIN_GAMES, fillLeaderboard } from "../ranked/leaderboard.js";
 
 const filename = import.meta.url; 
 const logger = new Logger(filename);
@@ -45,9 +48,18 @@ export const serveRoomUI = (req, res) => {
     sendPage(res, "room.html");
 };
 
-// Global ranked leaderboard; the page fetches /api/leaderboard itself
-export const serveLeaderboardUI = (req, res) => {
-    sendPage(res, "leaderboard.html");
+// Global ranked leaderboard, sent with its rows in place; the page then refreshes
+// them from /api/leaderboard. Without a working database it goes out without rows.
+export const serveLeaderboardUI = async (req, res) => {
+    let players = null;
+    if(dbEnabled){
+        try{
+            players = await getLeaderboard({ limit : LEADERBOARD_SIZE, minGames : LEADERBOARD_MIN_GAMES });
+        }catch(err){
+            logger.error(`Leaderboard rows left out of the page: ${err.message}`);
+        }
+    }
+    sendPage(res, "leaderboard.html", players && (html => fillLeaderboard(html, players)));
 };
 
 // What we store about players, and how to reach us

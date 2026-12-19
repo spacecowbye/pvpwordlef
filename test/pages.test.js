@@ -68,13 +68,38 @@ test("home page heading reads as separate words without CSS", () => {
     assert.equal(h1.replace(/<[^>]+>/g, "").trim().replace(/\s+/g, " "), "player vs player WORDLE");
 });
 
-test("leaderboard rows are in the HTML the server sends, escaped", () => {
+test("the board is in the HTML the server sends, escaped", () => {
     const page = read("leaderboard.html");
     const player = { rank : 1, username : "<b>$& O'Neil", rating : 892, wins : 6, losses : 1, draws : 0 };
     const html = fillLeaderboard(page, [player]);
     assert.doesNotMatch(html, /Loading…/);
-    assert.ok(html.includes('<tr class="top-1"><td class="rank">1</td><td class="name">&#60;b&#62;$&#38; O&#39;Neil</td><td class="num rating">892</td>'));
-    assert.match(fillLeaderboard(page, []), /<div id="board"[^>]*><p class="empty">Nobody has played/);
+    assert.ok(html.includes('<span class="name">&#60;b&#62;$&#38; O&#39;Neil</span>'));
+    assert.ok(html.includes('<span class="record">6W 1L 0D</span>'));
+});
+
+test("the board has at least six places, with a quip in each empty one", () => {
+    const player = (rank) => ({ rank, username : `P${rank}`, rating : 1000 - rank, wins : 5, losses : 0, draws : 0 });
+    const board = (n, me) => leaderboardView.board(Array.from({ length : n }, (_, i) => player(i + 1)), { minGames : 5, me });
+    for(const n of [0, 1, 3, 4, 6, 9]){
+        const html = board(n);
+        assert.equal(count(html, /<li /g), Math.max(6, n), `${n} players`);
+        assert.equal(count(html, /class="quip"/g), Math.max(0, 6 - n), `${n} players`);
+        assert.doesNotMatch(html, /undefined|NaN/);
+    }
+    assert.equal(count(board(9, "P7"), /you-tag/g), 1);
+
+    // a tie for first: both look like first place
+    const tie = leaderboardView.board([player(1), { ...player(1), username : "Q" }], { minGames : 5 });
+    assert.equal(count(tie, /rank-1\b/g), 2);
+});
+
+test("the strip above the board says where you stand", () => {
+    const players = [{ rank : 1, username : "A", rating : 900 }, { rank : 2, username : "B", rating : 870 }];
+    const strip = (you) => leaderboardView.strip(you, players, 5);
+    assert.match(strip(null), /Sign in/);
+    assert.match(strip({ username : "C", rating : 800, games : 4, rank : null }), /1 more ranked game</);
+    assert.match(strip({ ...players[1], games : 9 }), /#2\.<\/strong> 30 points behind A\./);
+    assert.match(strip({ ...players[0], games : 9 }), /#1\./);
 });
 
 test("Google Fonts links use the wght@ syntax", () => {

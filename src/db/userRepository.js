@@ -13,6 +13,7 @@ export const toPublicUser = (row) => row && ({
     id : row.id,
     email : row.email,
     username : row.username,
+    can_rename : !row.name_changed,
     rating : row.rating,
     games : row.games,
     wins : row.wins,
@@ -92,13 +93,22 @@ async function createUser(email, googleSub){
     throw new Error("Could not find a free username");
 }
 
+// Each account can change its name once; saving the same name again doesn't count.
+// The check is part of the UPDATE, so two requests at once can't both get through.
 // Returns { user } or { error }
 export async function renameUser(id, rawName){
     const { username, error } = cleanUsername(rawName);
     if(error) return { error };
     try{
-        const { rows } = await query("UPDATE users SET username = $2 WHERE id = $1 RETURNING *", [id, username]);
-        return rows[0] ? { user : rows[0] } : { error : "Account not found." };
+        const { rows } = await query(
+            `UPDATE users SET username = $2, name_changed = true
+             WHERE id = $1 AND NOT name_changed AND username <> $2 RETURNING *`,
+            [id, username]);
+        if(rows[0]) return { user : rows[0] };
+        const user = await getUserById(id);
+        if(!user) return { error : "Account not found." };
+        if(user.username === username) return { user };
+        return { error : "You've already changed your name once." };
     }catch(err){
         if(isUsernameClash(err)) return { error : "That name is taken." };
         throw err;

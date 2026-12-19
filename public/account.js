@@ -185,7 +185,8 @@
     const menu = el('div', { class: 'acct-menu', role: 'menu' },
       el('p', { class: 'who' }, u.username, el('span', { class: 'rating' }, String(u.rating))),
       el('p', {}, `${record}. ${rank}.`),
-      el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openRename(); } }, 'Change name'),
+      // one change per account
+      ...(u.can_rename ? [el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openRename(); } }, 'Change name')] : []),
       el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); signOut(); } }, 'Sign out'));
     wrap.append(menu);
     chip.setAttribute('aria-expanded', 'true');
@@ -239,12 +240,12 @@
     document.removeEventListener('keydown', onDialogKey);
   }
 
-  // A form with one input, a submit button and an error line.
+  // A form with one input (and maybe a second one to repeat it), a submit button and an error line.
   // onSubmit(value) returns nothing on success, or throws (its message is shown).
-  function oneFieldForm({ input, buttonText, onSubmit }) {
+  function oneFieldForm({ input, repeat, buttonText, onSubmit }) {
     const error = el('p', { class: 'acct-error', role: 'alert' });
     const button = el('button', { class: 'acct-submit', type: 'submit' }, buttonText);
-    const form = el('form', {}, input, button, error);
+    const form = el('form', {}, input, ...(repeat ? [repeat] : []), button, error);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (button.disabled) return;
@@ -347,24 +348,33 @@
   function openRename() {
     const input = el('input', {
       class: 'acct-input', type: 'text', name: 'username', 'aria-label': 'Name', maxlength: '24', minlength: '3',
-      autocomplete: 'nickname', required: true, value: state.user.username,
+      autocomplete: 'nickname', required: true, placeholder: 'New name',
     });
+    // there is no second chance, so a typo has to be made twice to get through
+    const repeat = el('input', {
+      class: 'acct-input', type: 'text', name: 'username-again', 'aria-label': 'Type the new name again', maxlength: '24',
+      autocomplete: 'off', required: true, placeholder: 'Type it again',
+    });
+    const tidy = (name) => name.trim().replace(/\s+/g, ' '); // as the server does
     const dialog = openDialog(
       el('h2', { id: 'acct-dialog-title' }, 'Change name'),
-      el('p', { class: 'sub' }, 'Shown to opponents and on the leaderboard. 3–24 characters.'),
+      el('p', { class: 'sub' }, 'You can only change it once, so pick one you like. 3–24 characters, shown to opponents and on the leaderboard.'),
       oneFieldForm({
         input,
+        repeat,
         buttonText: 'Save',
         onSubmit: async (username) => {
+          if (tidy(username) !== tidy(repeat.value)) {
+            repeat.focus();
+            throw new Error("The two names don't match.");
+          }
           const data = await api('PATCH', '/api/me', { username });
           state.user = data.user;
           closeDialog();
           changed();
         },
       }));
-    const field = dialog.querySelector('input');
-    field.focus();
-    field.select();
+    dialog.querySelector('input').focus();
   }
 
   // ---------- Google ----------

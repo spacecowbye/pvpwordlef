@@ -57,7 +57,7 @@ test("no page blocks zoom", () => {
 test("every sign-in field and the dialog have a name for screen readers", () => {
     const js = read("account.js");
     const inputs = [...js.matchAll(/el\('input', \{([\s\S]*?)\}\)/g)];
-    assert.equal(inputs.length, 3);
+    assert.equal(inputs.length, 4);
     for(const [, props] of inputs) assert.match(props, /'aria-label': '/);
     assert.match(js, /'aria-labelledby': 'acct-dialog-title'/);
     assert.equal(count(js, /el\('h2', \{ id: 'acct-dialog-title' \}/g), count(js, /el\('h2'/g));

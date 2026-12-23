@@ -2,9 +2,12 @@
 //
 // Put <div id="account-slot"></div> in the top bar. This file fills it with a
 // Leaderboard link and either "Sign in" or a Profile button (a menu with your
-// name, rating and record, Change name / Sign out), and owns the sign-in dialog:
+// name, rating and record, Pick your own name / Sign out), and owns the sign-in dialog:
 //   Google button, or email -> 6-digit code. No passwords, no username step:
-//   new accounts get a funny name, changeable from the menu.
+//   new accounts get a funny name, changeable once from the menu. Right after
+//   sign-up a "pick your name" step offers the change (or keeping the funny
+//   one), and until the name is changed a dot on the Profile chip points at it;
+//   opening the menu once clears the dot.
 //
 // window.account:
 //   .state             { user, rank, auth } from /api/me (null until loaded)
@@ -79,7 +82,7 @@
       .acct-signin:hover { border-color: var(--green); }
       .acct-chip-wrap { position: relative; }
       .acct-chip {
-        display: flex; align-items: center; gap: 7px;
+        position: relative; display: flex; align-items: center; gap: 7px;
         background: #161616; color: var(--text); border: 1px solid #3a3a3a; border-radius: 20px;
         padding: 6px 12px 6px 10px; font: 600 13px 'Outfit', sans-serif; letter-spacing: 0.04em;
         cursor: pointer; transition: border-color .15s, background .15s;
@@ -88,6 +91,13 @@
       .acct-chip svg { width: 15px; height: 15px; flex: none; }
       .acct-chip .caret { width: 10px; height: 10px; color: var(--muted); transition: transform .15s; }
       .acct-chip[aria-expanded="true"] .caret { transform: rotate(180deg); }
+      .acct-chip .nudge-dot {
+        position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--green); box-shadow: 0 0 0 2px #161616;
+      }
+      .acct-menu button.nudge { color: var(--green); font-weight: 600; }
+      .acct-menu button.nudge small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px; }
+      .acct-dialog .name-now { color: var(--text); font-weight: 600; }
       .acct-menu .who { margin: 6px 10px 2px; color: var(--text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
       .acct-menu .who .rating { margin-left: 6px; color: var(--green); font-family: monospace; font-weight: 700; }
       .acct-menu {
@@ -151,6 +161,16 @@
 
   let closeMenu = null;
 
+  // Has this browser already pointed this account at "Change name"?
+  const nudgeKey = (u) => `acct:name-nudge-seen:${u.id}`;
+  const needsNameNudge = (u) => {
+    if (!u?.can_rename) return false;
+    try { return !localStorage.getItem(nudgeKey(u)); } catch { return false; }
+  };
+  const nudgeSeen = (u) => {
+    try { localStorage.setItem(nudgeKey(u), '1'); } catch { /* private mode */ }
+  };
+
   function renderSlot() {
     const slot = document.getElementById('account-slot');
     if (!slot) return;
@@ -173,6 +193,10 @@
       '<path d="M2.5 14.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
       'Profile' +
       '<svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (needsNameNudge(state.user)) {
+      chip.append(el('span', { class: 'nudge-dot', 'aria-hidden': 'true' }));
+      chip.setAttribute('aria-label', 'Profile (you can pick your own name)');
+    }
     const wrap = el('div', { class: 'acct-chip-wrap' }, chip);
     chip.addEventListener('click', () => { if (closeMenu) closeMenu(); else openMenu(wrap, chip); });
     slot.append(wrap);
@@ -180,13 +204,16 @@
 
   function openMenu(wrap, chip) {
     const u = state.user;
+    // the dot did its job once the menu is open
+    if (needsNameNudge(u)) { nudgeSeen(u); chip.querySelector('.nudge-dot')?.remove(); chip.removeAttribute('aria-label'); }
     const record = u.games ? `${u.wins}W ${u.losses}L ${u.draws}D` : 'No ranked games yet';
     const rank = state.rank ? `#${state.rank} on the leaderboard` : 'Play 5 ranked games to get on the leaderboard';
     const menu = el('div', { class: 'acct-menu', role: 'menu' },
       el('p', { class: 'who' }, u.username, el('span', { class: 'rating' }, String(u.rating))),
       el('p', {}, `${record}. ${rank}.`),
       // one change per account
-      ...(u.can_rename ? [el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openRename(); } }, 'Change name')] : []),
+      ...(u.can_rename ? [el('button', { class: 'nudge', type: 'button', role: 'menuitem', onclick: () => { closeMenu(); openRename(); } },
+        'Pick your own name', el('small', {}, 'Your random name can be changed once'))] : []),
       el('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); signOut(); } }, 'Sign out'));
     wrap.append(menu);
     chip.setAttribute('aria-expanded', 'true');
@@ -266,6 +293,8 @@
     state.user = data.user;
     closeDialog();
     await load(); // fresh rank, and fires account:change
+    // brand-new account: offer to swap the random name straight away
+    if (data.created && state.user?.can_rename) openRename({ welcome: true });
   }
 
   function openSignIn() {
@@ -345,7 +374,8 @@
     dialog.querySelector('input').focus();
   }
 
-  function openRename() {
+  // welcome: shown right after sign-up, with a way to keep the random name
+  function openRename({ welcome = false } = {}) {
     const input = el('input', {
       class: 'acct-input', type: 'text', name: 'username', 'aria-label': 'Name', maxlength: '24', minlength: '3',
       autocomplete: 'nickname', required: true, placeholder: 'New name',
@@ -356,9 +386,18 @@
       autocomplete: 'off', required: true, placeholder: 'Type it again',
     });
     const tidy = (name) => name.trim().replace(/\s+/g, ' '); // as the server does
+    const current = state.user.username;
+    const intro = welcome
+      ? el('p', { class: 'sub' }, 'You\'re signed in as ', el('span', { class: 'name-now' }, current),
+          '. Pick your own name now, or keep this one. You can change it once, and it\'s shown to opponents and on the leaderboard (3–24 characters).')
+      : el('p', { class: 'sub' }, 'You can only change it once, so pick one you like. 3–24 characters, shown to opponents and on the leaderboard.');
+    const keep = welcome
+      ? el('div', { class: 'acct-small' },
+          el('button', { type: 'button', onclick: () => { nudgeSeen(state.user); closeDialog(); renderSlot(); } }, `Keep "${current}"`))
+      : null;
     const dialog = openDialog(
-      el('h2', { id: 'acct-dialog-title' }, 'Change name'),
-      el('p', { class: 'sub' }, 'You can only change it once, so pick one you like. 3–24 characters, shown to opponents and on the leaderboard.'),
+      el('h2', { id: 'acct-dialog-title' }, welcome ? 'Welcome! Pick your name' : 'Change name'),
+      intro,
       oneFieldForm({
         input,
         repeat,
@@ -373,7 +412,8 @@
           closeDialog();
           changed();
         },
-      }));
+      }),
+      keep);
     dialog.querySelector('input').focus();
   }
 

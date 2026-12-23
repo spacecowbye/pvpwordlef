@@ -119,7 +119,7 @@ export async function renameUser(id, rawName){
 const RANKED_PLAYERS = `(
     SELECT id, username, rating, games, wins, losses, draws, false AS bot FROM users WHERE games >= $1
     UNION ALL
-    SELECT id, name, rating, games, wins, losses, draws, true FROM bots WHERE games >= $1 AND $2::boolean
+    SELECT id, name, rating, games, wins, losses, draws, true FROM bots WHERE active AND games >= $1 AND $2::boolean
 ) AS players`;
 
 // Top players by rating, among those with at least minGames ranked games.

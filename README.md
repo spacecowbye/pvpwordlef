@@ -96,6 +96,8 @@ Guests can play everything, unrated, and only ever meet other guests. Signing in
 
 Code: `src/routes/auth.routes.js` (API, listed at the top), `src/auth/` (sessions, codes, mail, Google token check), `src/db/` (pool, migrations, queries), `src/ranked/` (Elo, pairing, saving results), `public/account.js` (top bar + sign-in dialog), `public/leaderboard.html`. Tests: `npm test`.
 
+**Articles:** `public/wordle-tips.html` (`/wordle-tips`) and `public/best-wordle-starting-word.html` (`/blog/best-wordle-starting-word`). Their numbers were worked out from `src/utils/wordList.js` and the bot solver, so recheck them if that list changes. A new page needs a route in `src/routes/duel.routes.js` and a line in `public/sitemap.xml`.
+
 Setting up the outside services (values go in `.env`, see `.env.sample`):
 - **Google:** Google Cloud Console → APIs & Services → Credentials → OAuth client ID, type "Web application". Authorized JavaScript origins: your `https://` domain and `http://localhost:7001`. Copy the client ID into `GOOGLE_CLIENT_ID`; the client secret isn't needed.
 - **Resend (email codes):** verify your sending domain (add its DNS records in Cloudflare), create an API key for `RESEND_API_KEY`, and set `MAIL_FROM` to an address on that domain. Until then, production shows only the Google button.

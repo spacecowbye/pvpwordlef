@@ -67,6 +67,15 @@ export const servePrivacyUI = (req, res) => {
     sendPage(res, "privacy.html");
 };
 
+// Articles, mostly for people arriving from a search
+export const serveTipsUI = (req, res) => {
+    sendPage(res, "wordle-tips.html");
+};
+
+export const serveStartingWordUI = (req, res) => {
+    sendPage(res, "best-wordle-starting-word.html");
+};
+
 // Any path nothing else answered. Must be registered last, after express.static.
 export const serveNotFound = (req, res) => {
     res.status(404);

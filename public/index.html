@@ -4,16 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Multiplayer Wordle Online – Play With Friends | PvPWordle</title>
-  <meta name="description" content="Race a live opponent to solve the same Wordle. Play free 1v1 duels, create a private room for 2–6 friends, or climb the ranked leaderboard. No download required.">
+  <title>PvPWordle: Player vs Player Wordle – Free, 1v1 and Rated</title>
+  <meta name="description" content="Player vs player Wordle: race an opponent to solve the same word. Play rated 1v1 games, climb the leaderboard, or start a room for 2–6 friends. Free, no download.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://pvpwordle.com/">
   <!-- link previews (WhatsApp, Discord, iMessage, X); they need full URLs -->
   <meta property="og:locale" content="en_US">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PvPWordle">
-  <meta property="og:title" content="Multiplayer Wordle Online – Play With Friends | PvPWordle">
-  <meta property="og:description" content="Race a live opponent to solve the same Wordle. Play free 1v1 duels, create a private room for 2–6 friends, or climb the ranked leaderboard. No download required.">
+  <meta property="og:title" content="PvPWordle: Player vs Player Wordle – Free, 1v1 and Rated">
+  <meta property="og:description" content="Player vs player Wordle: race an opponent to solve the same word. Play rated 1v1 games, climb the leaderboard, or start a room for 2–6 friends. Free, no download.">
   <meta property="og:url" content="https://pvpwordle.com/">
   <meta property="og:image" content="https://pvpwordle.com/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -30,6 +30,7 @@
         "@type": "WebSite",
         "@id": "https://pvpwordle.com/#website",
         "name": "PvPWordle",
+        "alternateName": ["PvP Wordle", "Player vs Player Wordle", "pvpwordle.com"],
         "url": "https://pvpwordle.com/",
         "inLanguage": "en"
       },
@@ -38,7 +39,9 @@
         "@id": "https://pvpwordle.com/#game",
         "name": "PvPWordle",
         "url": "https://pvpwordle.com/",
-        "description": "Race a live opponent to solve the same Wordle. Free 1v1 duels, private rooms for 2 to 6 friends and a ranked leaderboard.",
+        "alternateName": ["PvP Wordle", "Player vs Player Wordle"],
+        "description": "Player vs player Wordle. Race an opponent to solve the same word in free 1v1 duels, play rated games with an Elo rating and leaderboard, or start a private room for 2 to 6 friends.",
+        "featureList": ["1v1 player vs player Wordle duels", "Rated games with an Elo rating", "Public leaderboard", "Private rooms for 2 to 6 friends", "Unlimited games"],
         "image": "https://pvpwordle.com/og-image.png",
         "genre": "Word game",
         "gamePlatform": "Web browser",
@@ -761,7 +764,7 @@
           </span>
         </h1>
 
-        <p class="tagline">Race a live opponent to the same word.</p>
+        <p class="tagline">Player vs player Wordle. Race to the same word, play rated, climb the leaderboard.</p>
 
         <div class="play-actions">
           <button class="play-btn" id="ranked-button" type="button" hidden>
@@ -824,8 +827,9 @@
 
 <div class="about" id="about">
   <section>
-    <h2>Play multiplayer Wordle online</h2>
-    <p>PvPWordle turns Wordle into a race. You and your opponent get the same hidden five-letter word, six guesses each and one shared eight-minute clock. The first to solve it wins.</p>
+    <h2>Player vs player Wordle, with ratings</h2>
+    <p><strong>PvPWordle is a free player vs player version of Wordle, played live in your browser, with rated 1v1 games and a leaderboard.</strong></p>
+    <p>It turns Wordle into a race. You and your opponent get the same hidden five-letter word, six guesses each and one shared eight-minute clock. The first to solve it wins.</p>
     <p>Play a quick 1v1 duel, start a private room with friends, or sign in and play ranked. It's free, it runs in your browser, and there's no limit of one word a day.</p>
   </section>
 
@@ -849,7 +853,7 @@
   <section>
     <h2>Ranked Wordle and the leaderboard</h2>
     <p>Ranked works like online chess. Everyone starts at a rating of 800 and is matched with players close to their own level. Beat someone stronger and you climb faster.</p>
-    <p>Play five ranked games to appear on the <a href="/leaderboard">leaderboard</a>.</p>
+    <p>Play five ranked games to appear on the <a href="/leaderboard">leaderboard</a>. See <a href="/ranked-wordle">how ranked Wordle works</a> for the details.</p>
   </section>
 
   <section>
@@ -859,6 +863,14 @@
 
   <section class="faq">
     <h2>Questions</h2>
+    <details>
+      <summary><h3>Can you play Wordle against other people?</h3></summary>
+      <p>Yes, on PvPWordle. Two players get the same hidden word at the same time, and the first to solve it wins. The original <a href="https://www.nytimes.com/games/wordle/index.html">NYT Wordle</a> is a solo puzzle.</p>
+    </details>
+    <details>
+      <summary><h3>Can I play rated Wordle?</h3></summary>
+      <p>Yes. Sign in for free and press Play ranked. You start at 800, and your rating goes up or down after each ranked game.</p>
+    </details>
     <details>
       <summary><h3>Is PvPWordle free?</h3></summary>
       <p>Yes. Duels, private rooms and ranked games are all free.</p>
@@ -893,7 +905,7 @@
 </main>
 
 <footer class="site-footer" id="site-footer">
-    <p><a href="/leaderboard">Leaderboard</a> · <a href="/wordle-tips">Wordle tips</a> · <a href="/privacy">Privacy</a> · <a href="/privacy#contact">Contact</a></p>
+    <p><a href="/leaderboard">Leaderboard</a> · <a href="/ranked-wordle">Ranked Wordle</a> · <a href="/wordle-tips">Wordle tips</a> · <a href="/blog">Blog</a> · <a href="/privacy">Privacy</a> · <a href="/privacy#contact">Contact</a></p>
     <p>PvPWordle is an independent fan project. It is not affiliated with or endorsed by The New York Times, which owns Wordle.</p>
 </footer>
 

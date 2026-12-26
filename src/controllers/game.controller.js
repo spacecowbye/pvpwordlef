@@ -67,6 +67,11 @@ export const servePrivacyUI = (req, res) => {
     sendPage(res, "privacy.html");
 };
 
+// How ranked play works
+export const serveRankedInfoUI = (req, res) => {
+    sendPage(res, "ranked-wordle.html");
+};
+
 // Articles, mostly for people arriving from a search
 export const serveTipsUI = (req, res) => {
     sendPage(res, "wordle-tips.html");
@@ -74,6 +79,15 @@ export const serveTipsUI = (req, res) => {
 
 export const serveStartingWordUI = (req, res) => {
     sendPage(res, "best-wordle-starting-word.html");
+};
+
+export const serveVowelStartersUI = (req, res) => {
+    sendPage(res, "why-not-adieu-or-audio.html");
+};
+
+// Lists the articles; add new ones to blog.html by hand
+export const serveBlogUI = (req, res) => {
+    sendPage(res, "blog.html");
 };
 
 // Any path nothing else answered. Must be registered last, after express.static.
